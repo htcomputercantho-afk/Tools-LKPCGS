@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using LinhKienPCGiaSi.WindowsInstaller.Core.Interfaces;
+using LinhKienPCGiaSi.WindowsInstaller.Core.Models;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -10,6 +12,8 @@ namespace LinhKienPCGiaSi.WindowsInstaller.App.Services;
 public interface ICompletionNotificationService
 {
     Task ShowCompletionAsync(string title, string message, InfoBarSeverity severity = InfoBarSeverity.Success);
+
+    Task ShowUpdateDialogAsync(AppUpdateInfo update, IAppUpdateService updateService);
 }
 
 public sealed class CompletionDialogService : ICompletionNotificationService
@@ -35,6 +39,36 @@ public sealed class CompletionDialogService : ICompletionNotificationService
             try
             {
                 await ShowOnUiThreadAsync(mainWindow, title, message, severity);
+            }
+            finally
+            {
+                tcs.TrySetResult();
+            }
+        }))
+        {
+            tcs.TrySetResult();
+        }
+
+        return tcs.Task;
+    }
+
+    public Task ShowUpdateDialogAsync(AppUpdateInfo update, IAppUpdateService updateService)
+    {
+        var tcs = new TaskCompletionSource();
+        var mainWindow = App.GetService<MainWindow>();
+        var dq = mainWindow.DispatcherQueue;
+
+        if (dq is null)
+        {
+            tcs.TrySetResult();
+            return tcs.Task;
+        }
+
+        if (!dq.TryEnqueue(async () =>
+        {
+            try
+            {
+                await ShowUpdateOnUiThreadAsync(mainWindow, update, updateService);
             }
             finally
             {
@@ -154,6 +188,215 @@ public sealed class CompletionDialogService : ICompletionNotificationService
             Content = contentPanel,
             PrimaryButtonText = "Hoàn tất",
             DefaultButton = ContentDialogButton.Primary,
+        };
+
+        try
+        {
+            await dialog.ShowAsync();
+        }
+        catch
+        {
+            // Ignore if another dialog is already open.
+        }
+    }
+
+    private static async Task ShowUpdateOnUiThreadAsync(
+        MainWindow mainWindow,
+        AppUpdateInfo update,
+        IAppUpdateService updateService)
+    {
+        PlaySystemSound(InfoBarSeverity.Informational);
+
+        var xamlRoot = mainWindow.Content?.XamlRoot;
+        if (xamlRoot is null)
+        {
+            return;
+        }
+
+        var brandBlue = Color.FromArgb(255, 37, 99, 235);
+        var brandGreen = Color.FromArgb(255, 22, 163, 74);
+        var blueBrush = new SolidColorBrush(brandBlue);
+        var greenBrush = new SolidColorBrush(brandGreen);
+        var softBlueBg = new SolidColorBrush(Color.FromArgb(26, brandBlue.R, brandBlue.G, brandBlue.B));
+        var softGreenBg = new SolidColorBrush(Color.FromArgb(26, brandGreen.R, brandGreen.G, brandGreen.B));
+
+        var iconCircle = new Border
+        {
+            Width = 58,
+            Height = 58,
+            CornerRadius = new CornerRadius(29),
+            Background = softBlueBg,
+            BorderBrush = blueBrush,
+            BorderThickness = new Thickness(1.5),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Child = new FontIcon
+            {
+                Glyph = "\uE896",
+                FontSize = 26,
+                Foreground = blueBrush,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            },
+        };
+
+        var pill = new Border
+        {
+            CornerRadius = new CornerRadius(12),
+            Background = softGreenBg,
+            Padding = new Thickness(12, 4, 12, 4),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Child = new TextBlock
+            {
+                Text = "Phiên bản mới sẵn sàng",
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = greenBrush,
+            },
+        };
+
+        var titleBlock = new TextBlock
+        {
+            Text = $"Đã có Tools LKPCGS v{update.LatestVersion}",
+            FontSize = 20,
+            FontWeight = FontWeights.Bold,
+            TextAlignment = TextAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+
+        var sizeText = update.AssetSizeBytes > 0
+            ? $" · {update.AssetSizeBytes / (1024d * 1024d):F1} MB"
+            : string.Empty;
+
+        var versionRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Children =
+            {
+                new Border
+                {
+                    CornerRadius = new CornerRadius(6),
+                    Background = new SolidColorBrush(Color.FromArgb(22, 128, 128, 128)),
+                    Padding = new Thickness(8, 3, 8, 3),
+                    Child = new TextBlock { Text = $"v{update.CurrentVersion}", FontSize = 12.5, FontWeight = FontWeights.SemiBold },
+                },
+                new FontIcon { Glyph = "\uE72A", FontSize = 12, VerticalAlignment = VerticalAlignment.Center },
+                new Border
+                {
+                    CornerRadius = new CornerRadius(6),
+                    Background = softGreenBg,
+                    Padding = new Thickness(8, 3, 8, 3),
+                    Child = new TextBlock { Text = $"v{update.LatestVersion}{sizeText}", FontSize = 12.5, FontWeight = FontWeights.Bold, Foreground = greenBrush },
+                },
+            },
+        };
+
+        var notesText = string.IsNullOrWhiteSpace(update.ReleaseNotes)
+            ? "• Cải thiện hiệu năng và sửa lỗi hệ thống.\n• Bấm \"Cập nhật ngay\" để tự động tải và nâng cấp."
+            : update.ReleaseNotes.Trim();
+
+        var notesScroll = new ScrollViewer
+        {
+            MaxHeight = 150,
+            Content = new TextBlock
+            {
+                Text = notesText,
+                FontSize = 13.5,
+                TextWrapping = TextWrapping.Wrap,
+                LineHeight = 21,
+            },
+        };
+
+        var notesCard = new Border
+        {
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(14, 12, 14, 12),
+            Background = new SolidColorBrush(Color.FromArgb(14, 128, 128, 128)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(32, 128, 128, 128)),
+            BorderThickness = new Thickness(1),
+            Child = notesScroll,
+        };
+
+        var progressBar = new ProgressBar
+        {
+            Minimum = 0,
+            Maximum = 100,
+            Value = 0,
+            Visibility = Visibility.Collapsed,
+        };
+
+        var statusLabel = new TextBlock
+        {
+            FontSize = 12.5,
+            TextAlignment = TextAlignment.Center,
+            Foreground = blueBrush,
+            Visibility = Visibility.Collapsed,
+        };
+
+        var panel = new StackPanel
+        {
+            Spacing = 12,
+            MinWidth = 420,
+            Padding = new Thickness(4, 6, 4, 2),
+            Children =
+            {
+                iconCircle,
+                pill,
+                titleBlock,
+                versionRow,
+                notesCard,
+                progressBar,
+                statusLabel,
+            },
+        };
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = xamlRoot,
+            Content = panel,
+            PrimaryButtonText = "Cập nhật ngay",
+            SecondaryButtonText = "Để sau",
+            DefaultButton = ContentDialogButton.Primary,
+        };
+
+        var isUpdating = false;
+        dialog.PrimaryButtonClick += async (_, args) =>
+        {
+            if (isUpdating)
+            {
+                args.Cancel = true;
+                return;
+            }
+
+            args.Cancel = true;
+            isUpdating = true;
+            dialog.IsPrimaryButtonEnabled = false;
+            dialog.IsSecondaryButtonEnabled = false;
+            progressBar.Visibility = Visibility.Visible;
+            statusLabel.Visibility = Visibility.Visible;
+            statusLabel.Text = $"Đang tải bản v{update.LatestVersion}...";
+
+            try
+            {
+                var progress = new Progress<double>(pct =>
+                    mainWindow.DispatcherQueue.TryEnqueue(() =>
+                    {
+                        progressBar.Value = pct;
+                        statusLabel.Text = $"Đang tải bản v{update.LatestVersion}: {pct:0}%";
+                    }));
+
+                await updateService.DownloadAndApplyUpdateAsync(update, progress);
+            }
+            catch (Exception ex)
+            {
+                isUpdating = false;
+                dialog.IsPrimaryButtonEnabled = true;
+                dialog.IsSecondaryButtonEnabled = true;
+                progressBar.Visibility = Visibility.Collapsed;
+                statusLabel.Text = $"Lỗi cập nhật: {ex.Message}";
+                statusLabel.Foreground = new SolidColorBrush(Color.FromArgb(255, 220, 38, 38));
+            }
         };
 
         try

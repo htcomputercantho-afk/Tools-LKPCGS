@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LinhKienPCGiaSi.WindowsInstaller.App.Navigation;
+using LinhKienPCGiaSi.WindowsInstaller.App.Services;
 using LinhKienPCGiaSi.WindowsInstaller.Core.Common;
 using LinhKienPCGiaSi.WindowsInstaller.Core.Interfaces;
 using LinhKienPCGiaSi.WindowsInstaller.Core.Models;
@@ -18,6 +19,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly ISystemStatusService _systemStatus;
     private readonly IAuthService _authService;
     private readonly IAppUpdateService _updateService;
+    private readonly ICompletionNotificationService _completionService;
     private readonly WindowsInstallerViewModel _installerViewModel;
     private readonly AppInstallerViewModel _appInstallerViewModel;
     private readonly DebloatViewModel _debloatViewModel;
@@ -25,12 +27,15 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly ILogger<MainViewModel> _logger;
     private bool _isElevated = true;
     private string? _activeTaskPageKey;
+    private AppUpdateInfo? _availableUpdate;
+    private bool _hasPromptedUpdate;
 
     public MainViewModel(
         INavigationService navigation,
         ISystemStatusService systemStatus,
         IAuthService authService,
         IAppUpdateService updateService,
+        ICompletionNotificationService completionService,
         WindowsInstallerViewModel installerViewModel,
         AppInstallerViewModel appInstallerViewModel,
         DebloatViewModel debloatViewModel,
@@ -41,6 +46,7 @@ public sealed partial class MainViewModel : ObservableObject
         _systemStatus = systemStatus;
         _authService = authService;
         _updateService = updateService;
+        _completionService = completionService;
         _installerViewModel = installerViewModel;
         _appInstallerViewModel = appInstallerViewModel;
         _debloatViewModel = debloatViewModel;
@@ -193,8 +199,16 @@ public sealed partial class MainViewModel : ObservableObject
             var info = await _updateService.CheckForUpdateAsync(repo);
             if (info.IsUpdateAvailable)
             {
+                _availableUpdate = info;
                 UpdateAvailableBadgeText = $"Có bản mới v{info.LatestVersion}";
                 UpdateAvailableBadgeVisibility = Visibility.Visible;
+
+                if (!_hasPromptedUpdate)
+                {
+                    _hasPromptedUpdate = true;
+                    await Task.Delay(700);
+                    await _completionService.ShowUpdateDialogAsync(info, _updateService);
+                }
             }
         }
         catch
@@ -204,8 +218,14 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void NavigateToUpdateSettings()
+    private async Task NavigateToUpdateSettingsAsync()
     {
+        if (_availableUpdate is not null)
+        {
+            await _completionService.ShowUpdateDialogAsync(_availableUpdate, _updateService);
+            return;
+        }
+
         _navigation.NavigateTo(PageKeys.Settings);
     }
 
