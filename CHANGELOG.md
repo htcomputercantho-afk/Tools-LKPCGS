@@ -2,6 +2,12 @@
 
 Tất cả các thay đổi nổi bật của **Tools LKPCGS (Linh Kiện PC Giá Sỉ Windows Installer)** được ghi nhận tại đây.
 
+## [0.1.1] - 2026-12-22
+- Tu dong kiem tra va bat bang thong bao cap nhat ngay ngoai man hinh dang nhap khi mo app.
+- Thiet ke bang thong bao cap nhat voi thong tin phien ban, changelog va thanh tien trinh tai truc tiep.
+- An cau hinh GitHub thu cong trong Cai dat, tu dong dong bo nguon cap nhat cho toan bo ky thuat vien.
+- Sua loi CsWinRT1032 khi build tren GitHub Actions va tu dong don file build local sau khi dong goi.
+
 ## [0.1.0] - 2026-12-22
 - Ra mắt bộ công cụ triển khai Windows tự động qua WinPE (hỗ trợ cả UEFI & Legacy MBR).
 - Tích hợp cài đặt ứng dụng cơ bản (Zalo, Chrome, UniKey, EVKey, UltraViewer, TeamViewer, Office...) & dọn app rác/quảng cáo chạy nền.

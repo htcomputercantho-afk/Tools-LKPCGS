@@ -47,6 +47,21 @@ public sealed partial class MainWindow : Window
         {
             ApplyLoginWindowBounds();
         }
+
+        if (Content is FrameworkElement root)
+        {
+            root.Loaded += OnRootLoaded;
+        }
+    }
+
+    private void OnRootLoaded(object sender, RoutedEventArgs e)
+    {
+        if (Content is FrameworkElement root)
+        {
+            root.Loaded -= OnRootLoaded;
+        }
+
+        _ = ViewModel.CheckUpdateOnStartupCommand.ExecuteAsync(null);
     }
 
     public MainViewModel ViewModel { get; }

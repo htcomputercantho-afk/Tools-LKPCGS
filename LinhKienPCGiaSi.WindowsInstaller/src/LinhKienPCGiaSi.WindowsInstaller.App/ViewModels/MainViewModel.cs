@@ -168,6 +168,9 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+    public Task CheckUpdateOnStartupAsync() => CheckUpdateInBackgroundAsync();
+
+    [RelayCommand]
     private async Task LoadStatusAsync()
     {
         try
@@ -182,14 +185,31 @@ public sealed partial class MainViewModel : ObservableObject
         {
             _logger.LogError(ex, "Không đọc được trạng thái hệ thống cho thanh tiêu đề.");
         }
-
-        _ = CheckUpdateInBackgroundAsync();
     }
 
     private async Task CheckUpdateInBackgroundAsync()
     {
         try
         {
+            if (Environment.GetCommandLineArgs().Any(a => string.Equals(a, "--preview-update", StringComparison.OrdinalIgnoreCase)))
+            {
+                var sample = new AppUpdateInfo(
+                    AppVersion,
+                    "0.2.0",
+                    true,
+                    "• Bổ sung tính năng tự động cập nhật Online qua GitHub Releases.\n• Nâng cấp giao diện bảng thông báo cập nhật & tiến trình tải.\n• Tối ưu hiển thị xung nhịp CPU thời gian thực và sửa lỗi bộ gõ tiếng Việt.",
+                    string.Empty,
+                    134L * 1024 * 1024,
+                    DateTimeOffset.Now,
+                    string.Empty);
+                _availableUpdate = sample;
+                UpdateAvailableBadgeText = $"Có bản mới v{sample.LatestVersion}";
+                UpdateAvailableBadgeVisibility = Visibility.Visible;
+                await Task.Delay(700);
+                await _completionService.ShowUpdateDialogAsync(sample, _updateService);
+                return;
+            }
+
             var repo = _updateService.GetConfiguredRepository();
             if (string.IsNullOrWhiteSpace(repo))
             {
