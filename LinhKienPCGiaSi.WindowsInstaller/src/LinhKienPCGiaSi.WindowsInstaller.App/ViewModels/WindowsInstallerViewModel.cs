@@ -283,7 +283,7 @@ public sealed partial class WindowsInstallerViewModel : ObservableObject
     private CancellationTokenSource? _driveListCts;
     private CancellationTokenSource? _deployCts;
     private FirmwareType _hostFirmware = FirmwareType.Unknown;
-    private IReadOnlyList<VolumeInfo> _volumes = [];
+    private IReadOnlyList<VolumeInfo> _volumes = Array.Empty<VolumeInfo>();
     private StagingStrategy _lastStagingStrategy = StagingStrategy.None;
     private string? _lastStagingTargetDrive;
     private bool _isRefreshingSummary;
@@ -317,14 +317,14 @@ public sealed partial class WindowsInstallerViewModel : ObservableObject
             BasicApps.Add(new SelectableBasicAppItem(app));
         }
 
-        OfficeEditions =
-        [
+        OfficeEditions = new OfficeEditionOption[]
+        {
             new("ProPlus2024Volume", "Office LTSC 2024 Professional Plus"),
             new("ProPlus2021Volume", "Office LTSC 2021 Professional Plus"),
             new("ProPlus2019Volume", "Office Professional Plus 2019"),
             new("ProPlusRetail", "Office Professional Plus 2016 (Click-to-Run)"),
             new("O365ProPlusRetail", "Microsoft 365 Apps for Enterprise"),
-        ];
+        };
         SelectedOfficeEdition = OfficeEditions[1];
     }
 

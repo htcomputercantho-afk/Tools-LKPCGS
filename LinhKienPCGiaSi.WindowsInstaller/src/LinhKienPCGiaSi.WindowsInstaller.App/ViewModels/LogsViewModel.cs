@@ -60,7 +60,7 @@ public sealed partial class LogsViewModel(ILogStore store, IUiDispatcher dispatc
 {
     public ObservableCollection<LogDisplayItem> Entries { get; } = [];
 
-    public IReadOnlyList<string> SeverityFilters { get; } = ["Tất cả mức độ", "Thông tin", "Cảnh báo", "Lỗi"];
+    public string[] SeverityFilters { get; } = ["Tất cả mức độ", "Thông tin", "Cảnh báo", "Lỗi"];
 
     [ObservableProperty]
     public partial string SearchQuery { get; set; } = string.Empty;

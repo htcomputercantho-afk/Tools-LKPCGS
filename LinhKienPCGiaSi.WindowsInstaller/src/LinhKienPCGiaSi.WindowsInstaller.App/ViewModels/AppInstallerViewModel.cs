@@ -70,14 +70,14 @@ public sealed partial class AppInstallerViewModel : ObservableObject
             Apps.Add(new StandaloneAppItem(def, NotifySelectionChanged));
         }
 
-        OfficeEditions =
-        [
+        OfficeEditions = new OfficeEditionOption[]
+        {
             new("O365ProPlusRetail", "Microsoft 365 Apps for Enterprise"),
             new("ProPlus2024Volume", "Office LTSC Professional Plus 2024"),
             new("ProPlus2021Volume", "Office LTSC Professional Plus 2021"),
             new("ProPlus2019Volume", "Office Professional Plus 2019"),
             new("ProPlusVolume", "Office Professional Plus 2016"),
-        ];
+        };
         SelectedOfficeEdition = OfficeEditions[2];
 
         OfficeApps =
@@ -469,7 +469,7 @@ public sealed partial class AppInstallerViewModel : ObservableObject
         return null;
     }
 
-    private static async Task<int> RunProcessAsync(string fileName, IReadOnlyList<string> args)
+    private static async Task<int> RunProcessAsync(string fileName, string[] args)
     {
         var psi = new ProcessStartInfo
         {
