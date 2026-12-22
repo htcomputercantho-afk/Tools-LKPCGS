@@ -16,42 +16,27 @@
                     Message="{x:Bind ViewModel.NotificationMessage, Mode=OneWay}"
                     IsClosable="True" />
 
-                <!-- 0. Online Update (GitHub Releases) -->
+                <!-- 0. Online Update -->
                 <Border Style="{StaticResource CardStyle}" Padding="24">
                     <StackPanel Spacing="{StaticResource Spacing16}">
-                        <Grid>
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Cập nhật phần mềm Online (GitHub Releases)" />
+                        <Grid ColumnSpacing="{StaticResource Spacing16}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Cập nhật phần mềm Online" />
+                                    <ContentControl Style="{StaticResource BadgeInfoStyle}" Content="{x:Bind ViewModel.Version, Mode=OneWay}" />
+                                </StackPanel>
                                 <TextBlock
                                     Style="{StaticResource CaptionTextStyle}"
                                     Text="{x:Bind ViewModel.UpdateStatusText, Mode=OneWay}"
                                     TextWrapping="Wrap" />
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                <ContentControl Style="{StaticResource BadgeInfoStyle}" Content="{x:Bind ViewModel.Version, Mode=OneWay}" />
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid ColumnSpacing="{StaticResource Spacing12}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBox
-                                Grid.Column="0"
-                                Style="{StaticResource InputTextBoxStyle}"
-                                IsEnabled="{x:Bind ViewModel.IsNotCheckingOrUpdating, Mode=OneWay}"
-                                PlaceholderText="VD: ten-tai-khoan/Tools-LKPCGS hoặc link https://github.com/..."
-                                Text="{x:Bind ViewModel.GitHubRepoInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             <Button
                                 Grid.Column="1"
-                                Style="{StaticResource SecondaryButtonStyle}"
-                                IsEnabled="{x:Bind ViewModel.IsNotCheckingOrUpdating, Mode=OneWay}"
-                                Command="{x:Bind ViewModel.SaveUpdateRepoCommand}"
-                                Content="Lưu Repo" />
-                            <Button
-                                Grid.Column="2"
+                                VerticalAlignment="Center"
                                 Style="{StaticResource PrimaryButtonStyle}"
                                 IsEnabled="{x:Bind ViewModel.IsNotCheckingOrUpdating, Mode=OneWay}"
                                 Command="{x:Bind ViewModel.CheckForUpdatesCommand}"

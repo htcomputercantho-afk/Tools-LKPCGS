@@ -89,7 +89,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public partial string GitHubRepoInput { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string UpdateStatusText { get; set; } = "Nhập GitHub Repository (VD: ten-cua-ban/Tools-LKPCGS) rồi bấm Kiểm tra cập nhật.";
+    public partial string UpdateStatusText { get; set; } = "Kiểm tra và tự động nâng cấp lên phiên bản mới nhất.";
 
     [ObservableProperty]
     public partial string UpdateReleaseNotesText { get; set; } = string.Empty;
@@ -391,12 +391,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         IsUpdateAvailable = false;
         _pendingUpdate = null;
         UpdateReleaseNotesText = string.Empty;
-        UpdateStatusText = "Đang kiểm tra phiên bản mới trên GitHub Releases...";
+        UpdateStatusText = "Đang kiểm tra phiên bản mới...";
 
         try
         {
-            _updateService.SaveRepository(GitHubRepoInput);
-            var info = await _updateService.CheckForUpdateAsync(GitHubRepoInput);
+            var info = await _updateService.CheckForUpdateAsync();
             if (info.IsUpdateAvailable)
             {
                 _pendingUpdate = info;
