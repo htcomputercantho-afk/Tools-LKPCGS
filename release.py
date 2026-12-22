@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import datetime
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -20,6 +21,8 @@ ROOT_DIR = Path(__file__).resolve().parent
 PROPS_FILE = ROOT_DIR / "LinhKienPCGiaSi.WindowsInstaller" / "Directory.Build.props"
 SLN_FILE = ROOT_DIR / "LinhKienPCGiaSi.WindowsInstaller" / "LinhKienPCGiaSi.WindowsInstaller.sln"
 CHANGELOG_FILE = ROOT_DIR / "CHANGELOG.md"
+DIST_DIR = ROOT_DIR / "dist"
+SRC_DIR = ROOT_DIR / "LinhKienPCGiaSi.WindowsInstaller"
 
 
 def run(cmd: list[str], check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -94,27 +97,42 @@ def main() -> int:
             continue
         notes.append(line.lstrip("- ").strip())
 
-    print(f"\n[1/4] Cap nhat phien ban -> {new_ver} trong Directory.Build.props...")
+    print(f"\n[1/5] Cap nhat phien ban -> {new_ver} trong Directory.Build.props...")
     update_props_version(new_ver)
 
-    print("[2/4] Cap nhat CHANGELOG.md...")
+    print("[2/5] Cap nhat CHANGELOG.md...")
     update_changelog(new_ver, notes)
 
-    print("[3/4] Chay kiem thu Unit Tests (Release)...")
+    print("[3/5] Chay kiem thu Unit Tests (Release)...")
     res = run(["dotnet", "test", str(SLN_FILE), "-c", "Release", "-nologo"], check=False)
     if res.returncode != 0:
         print("\nLoi: Unit test that bai! Huy day len GitHub.")
         return res.returncode
 
-    print("[4/4] Commit, gan tag & day len GitHub...")
+    print("[4/5] Commit, gan tag & day len GitHub...")
     run(["git", "add", "."])
     run(["git", "commit", "-m", f"Release v{new_ver}"])
     run(["git", "tag", "-f", f"v{new_ver}"])
     run(["git", "push", "origin", "main"])
     run(["git", "push", "-f", "origin", f"v{new_ver}"])
 
+    print("[5/5] Don dep cac thu muc build local (dist, bin, obj) cho nhe may...")
+    cleanup_local_builds()
+
     print(f"\nHOAN TAT! GitHub Actions dang tu dong build & phat hanh ban v{new_ver}.")
     return 0
+
+
+def cleanup_local_builds() -> None:
+    if DIST_DIR.exists():
+        shutil.rmtree(DIST_DIR, ignore_errors=True)
+        print(f"  - Da xoa: {DIST_DIR}")
+
+    for folder_name in ("bin", "obj"):
+        for path in SRC_DIR.rglob(folder_name):
+            if path.is_dir():
+                shutil.rmtree(path, ignore_errors=True)
+                print(f"  - Da xoa: {path}")
 
 
 if __name__ == "__main__":
