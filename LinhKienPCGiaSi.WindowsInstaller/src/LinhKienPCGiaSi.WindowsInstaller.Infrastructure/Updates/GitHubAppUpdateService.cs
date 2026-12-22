@@ -115,7 +115,8 @@ public sealed class GitHubAppUpdateService : IAppUpdateService
                 {
                     downloadUrl = asset.TryGetProperty("browser_download_url", out var uEl) ? uEl.GetString() ?? string.Empty : string.Empty;
                     assetSize = asset.TryGetProperty("size", out var sEl) ? sEl.GetInt64() : 0;
-                    if (name.Contains("Tools LKPCGS", StringComparison.OrdinalIgnoreCase))
+                    if (name.Contains("Tools-LKPCGS", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("Tools LKPCGS", StringComparison.OrdinalIgnoreCase))
                     {
                         break;
                     }
@@ -153,7 +154,7 @@ public sealed class GitHubAppUpdateService : IAppUpdateService
 
         var tempDir = Path.Combine(Path.GetTempPath(), $"LKPCGS_Update_{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempDir);
-        var downloadedExe = Path.Combine(tempDir, "Tools LKPCGS.exe");
+        var downloadedExe = Path.Combine(tempDir, "Tools-LKPCGS.exe");
 
         using (var response = await Http.GetAsync(update.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken))
         {

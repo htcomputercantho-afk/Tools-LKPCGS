@@ -63,7 +63,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Tools-LKPCGS-v${{ steps.ver.outputs.app_version }}
-          path: dist/SingleFile/Tools LKPCGS.exe
+          path: dist/SingleFile/Tools-LKPCGS.exe
 
       - name: Extract changelog for release
         id: changelog
@@ -102,4 +102,4 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           body_path: ${{ runner.temp }}/release_notes.md
-          files: dist/SingleFile/Tools LKPCGS.exe
+          files: dist/SingleFile/Tools-LKPCGS.exe

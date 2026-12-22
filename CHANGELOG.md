@@ -2,6 +2,9 @@
 
 Tất cả các thay đổi nổi bật của **Tools LKPCGS (Linh Kiện PC Giá Sỉ Windows Installer)** được ghi nhận tại đây.
 
+## [0.1.2] - 2026-12-22
+- Sua loi khong mo duoc file tai tu GitHub Releases do ten file co dau cach bi doi thanh dau cham (Tools-LKPCGS.exe).
+
 ## [0.1.1] - 2026-12-22
 - Tu dong kiem tra va bat bang thong bao cap nhat ngay ngoai man hinh dang nhap khi mo app.
 - Thiet ke bang thong bao cap nhat voi thong tin phien ban, changelog va thanh tien trinh tai truc tiep.
