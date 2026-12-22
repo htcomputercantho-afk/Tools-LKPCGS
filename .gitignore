@@ -1,0 +1,26 @@
+# Build outputs
+bin/
+obj/
+dist/
+out/
+Publish/
+TestResults/
+*.user
+*.suo
+*.cache
+.vs/
+.vscode/
+
+# Large Windows deployment images / binaries
+*.iso
+*.wim
+*.esd
+*.vhd
+*.vhdx
+*.exe
+!LinhKienPCGiaSi.WindowsInstaller/**/*.ico
+!LinhKienPCGiaSi.WindowsInstaller/**/*.png
+
+# Logs & temp
+*.log
+*.tmp

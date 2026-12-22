@@ -1,0 +1,642 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using LinhKienPCGiaSi.WindowsInstaller.App.Services;
+using LinhKienPCGiaSi.WindowsInstaller.Core.Models;
+using LinhKienPCGiaSi.WindowsInstaller.Core.Services;
+using Microsoft.Extensions.Logging;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.Win32;
+
+namespace LinhKienPCGiaSi.WindowsInstaller.App.ViewModels;
+
+public sealed partial class StandaloneAppItem : ObservableObject
+{
+    private readonly Action _onSelectionChanged;
+
+    public StandaloneAppItem(BasicAppDefinition def, Action onSelectionChanged)
+    {
+        _onSelectionChanged = onSelectionChanged;
+        WingetId = def.WingetId;
+        DisplayName = def.DisplayName;
+        Category = def.Category;
+        DefaultSelected = def.DefaultSelected;
+    }
+
+    public string WingetId { get; }
+    public string DisplayName { get; }
+    public string Category { get; }
+    public bool DefaultSelected { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSelect))]
+    [NotifyPropertyChangedFor(nameof(CardOpacity))]
+    [NotifyPropertyChangedFor(nameof(InstalledBadgeVisibility))]
+    public partial bool IsAlreadyInstalled { get; set; }
+
+    public bool CanSelect => !IsAlreadyInstalled;
+
+    public double CardOpacity => IsAlreadyInstalled ? 0.55 : 1.0;
+
+    public Visibility InstalledBadgeVisibility =>
+        IsAlreadyInstalled ? Visibility.Visible : Visibility.Collapsed;
+
+    [ObservableProperty]
+    public partial bool IsSelected { get; set; }
+
+    partial void OnIsSelectedChanged(bool value) => _onSelectionChanged();
+}
+
+public sealed partial class AppInstallerViewModel : ObservableObject
+{
+    private readonly IUiDispatcher _dispatcher;
+    private readonly ICompletionNotificationService _completion;
+    private readonly ILogger<AppInstallerViewModel> _logger;
+    private bool _hasScannedOnce;
+
+    public AppInstallerViewModel(
+        IUiDispatcher dispatcher,
+        ICompletionNotificationService completion,
+        ILogger<AppInstallerViewModel> logger)
+    {
+        _dispatcher = dispatcher;
+        _completion = completion;
+        _logger = logger;
+
+        foreach (var def in BasicAppCatalog.DefaultApps)
+        {
+            Apps.Add(new StandaloneAppItem(def, NotifySelectionChanged));
+        }
+
+        OfficeEditions =
+        [
+            new("O365ProPlusRetail", "Microsoft 365 Apps for Enterprise"),
+            new("ProPlus2024Volume", "Office LTSC Professional Plus 2024"),
+            new("ProPlus2021Volume", "Office LTSC Professional Plus 2021"),
+            new("ProPlus2019Volume", "Office Professional Plus 2019"),
+            new("ProPlusVolume", "Office Professional Plus 2016"),
+        ];
+        SelectedOfficeEdition = OfficeEditions[2];
+
+        OfficeApps =
+        [
+            new("Word", "Word", true),
+            new("Excel", "Excel", true),
+            new("PowerPoint", "PowerPoint", true),
+            new("Outlook", "Outlook", false),
+            new("Access", "Access", false),
+            new("Publisher", "Publisher", false),
+            new("OneNote", "OneNote", false),
+            new("Teams", "Teams", false),
+            new("OneDrive", "OneDrive", false),
+        ];
+    }
+
+    public ObservableCollection<StandaloneAppItem> Apps { get; } = [];
+    public IReadOnlyList<OfficeEditionOption> OfficeEditions { get; }
+    public ObservableCollection<SelectableOfficeAppItem> OfficeApps { get; }
+
+    [ObservableProperty]
+    public partial OfficeEditionOption? SelectedOfficeEdition { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(OfficeOptionsVisibility))]
+    [NotifyPropertyChangedFor(nameof(CanInstall))]
+    public partial bool InstallOffice { get; set; }
+
+    public Visibility OfficeOptionsVisibility => InstallOffice ? Visibility.Visible : Visibility.Collapsed;
+
+    [ObservableProperty]
+    public partial bool IsOfficeAlreadyInstalled { get; set; }
+
+    public Visibility OfficeInstalledBadgeVisibility =>
+        IsOfficeAlreadyInstalled ? Visibility.Visible : Visibility.Collapsed;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsNotBusy))]
+    [NotifyPropertyChangedFor(nameof(BusyDimOpacity))]
+    [NotifyPropertyChangedFor(nameof(CanInstall))]
+    [NotifyPropertyChangedFor(nameof(ProgressVisibility))]
+    public partial bool IsInstalling { get; set; }
+
+    public bool IsNotBusy => !IsInstalling;
+    public double BusyDimOpacity => IsInstalling ? 0.55 : 1.0;
+
+    public Visibility ProgressVisibility => IsInstalling ? Visibility.Visible : Visibility.Collapsed;
+
+    [ObservableProperty]
+    public partial string StatusText { get; set; } = "Chọn các ứng dụng cần cài đặt bổ sung cho máy này.";
+
+    [ObservableProperty]
+    public partial string SelectedCountText { get; set; } = "0 ứng dụng được chọn";
+
+    [ObservableProperty]
+    public partial bool IsNotificationOpen { get; set; }
+
+    [ObservableProperty]
+    public partial string NotificationTitle { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string NotificationMessage { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial InfoBarSeverity NotificationSeverity { get; set; } = InfoBarSeverity.Success;
+
+    public bool CanInstall =>
+        !IsInstalling && (Apps.Any(a => a.IsSelected && !a.IsAlreadyInstalled) || InstallOffice);
+
+    private void NotifySelectionChanged()
+    {
+        var count = Apps.Count(a => a.IsSelected && !a.IsAlreadyInstalled);
+        SelectedCountText = InstallOffice
+            ? $"{count} ứng dụng + Office được chọn"
+            : $"{count} ứng dụng được chọn";
+        OnPropertyChanged(nameof(CanInstall));
+    }
+
+    partial void OnInstallOfficeChanged(bool value) => NotifySelectionChanged();
+
+    public async Task EnsureScannedAsync()
+    {
+        if (_hasScannedOnce || IsInstalling)
+        {
+            return;
+        }
+
+        await ScanInstalledAppsCoreAsync();
+    }
+
+    [RelayCommand]
+    public async Task ScanInstalledAppsAsync()
+    {
+        if (IsInstalling)
+        {
+            return;
+        }
+
+        await ScanInstalledAppsCoreAsync();
+    }
+
+    private async Task ScanInstalledAppsCoreAsync()
+    {
+        _hasScannedOnce = true;
+
+        StatusText = "Đang quét các ứng dụng đã cài sẵn trên máy...";
+        var (installedIds, officeInstalled) = await Task.Run(DetectInstalledApps);
+
+        foreach (var app in Apps)
+        {
+            var installed = installedIds.Contains(app.WingetId);
+            app.IsAlreadyInstalled = installed;
+            app.IsSelected = !installed && app.DefaultSelected;
+        }
+
+        IsOfficeAlreadyInstalled = officeInstalled;
+        OnPropertyChanged(nameof(OfficeInstalledBadgeVisibility));
+        if (officeInstalled)
+        {
+            InstallOffice = false;
+        }
+
+        NotifySelectionChanged();
+        var alreadyCount = Apps.Count(a => a.IsAlreadyInstalled);
+        StatusText = $"Đã quét xong: phát hiện {alreadyCount}/{Apps.Count} ứng dụng đã cài sẵn trên máy.";
+    }
+
+    [RelayCommand]
+    private async Task InstallSelectedAsync()
+    {
+        if (!CanInstall)
+        {
+            return;
+        }
+
+        var selectedIds = Apps.Where(a => a.IsSelected && !a.IsAlreadyInstalled).Select(a => a.WingetId).ToList();
+        var installOffice = InstallOffice;
+        var officeEdition = SelectedOfficeEdition?.ProductId ?? "ProPlus2021Volume";
+        var excludedOffice = OfficeApps.Where(o => !o.IsIncluded).Select(o => o.AppId).ToList();
+
+        IsInstalling = true;
+        IsNotificationOpen = false;
+
+        try
+        {
+            var result = await Task.Run(() => RunInstallAsync(selectedIds, installOffice, officeEdition, excludedOffice));
+            await ScanInstalledAppsCoreAsync();
+
+            NotificationTitle = result.Errors == 0 ? "Cài đặt hoàn tất" : "Cài đặt hoàn tất (có cảnh báo)";
+            NotificationMessage = result.Summary;
+            NotificationSeverity = result.Errors == 0 ? InfoBarSeverity.Success : InfoBarSeverity.Warning;
+            IsNotificationOpen = true;
+            StatusText = result.Summary;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Cài đặt ứng dụng cơ bản gặp lỗi.");
+            NotificationTitle = "Lỗi cài đặt";
+            NotificationMessage = ex.Message;
+            NotificationSeverity = InfoBarSeverity.Error;
+            IsNotificationOpen = true;
+            StatusText = $"Lỗi: {ex.Message}";
+        }
+        finally
+        {
+            IsInstalling = false;
+        }
+
+        if (IsNotificationOpen)
+        {
+            await _completion.ShowCompletionAsync(NotificationTitle, NotificationMessage, NotificationSeverity);
+        }
+    }
+
+    private async Task<(int Errors, string Summary)> RunInstallAsync(
+        List<string> wingetIds,
+        bool installOffice,
+        string officeProductId,
+        List<string> excludedOfficeApps)
+    {
+        var wingetExe = await ResolveOrBootstrapWingetAsync();
+        if (string.IsNullOrEmpty(wingetExe))
+        {
+            throw new InvalidOperationException("Không tìm thấy hoặc không thể tải winget (App Installer). Kiểm tra kết nối mạng.");
+        }
+
+        Post($"Đang cập nhật nguồn winget...");
+        await RunProcessAsync(wingetExe, ["source", "update", "--disable-interactivity"]);
+
+        var successCount = 0;
+        var errorCount = 0;
+        var viLocaleApps = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "VNGCorp.Zalo",
+            "DucFabulous.UltraViewer",
+            "TeamViewer.TeamViewer",
+        };
+
+        foreach (var id in wingetIds)
+        {
+            Post($"Đang cài đặt: {id}...");
+            int exit;
+            if (string.Equals(id, "UniKey.UniKey", StringComparison.OrdinalIgnoreCase))
+            {
+                var dir = @"C:\BoGoTiengViet\UniKey";
+                Directory.CreateDirectory(dir);
+                exit = await RunProcessAsync(wingetExe, ["install", "--id", id, "--exact", "--silent", "--location", dir, "--accept-package-agreements", "--accept-source-agreements"]);
+                if (exit != 0)
+                {
+                    exit = await RunProcessAsync(wingetExe, ["install", "--id", id, "--exact", "--silent", "--accept-package-agreements", "--accept-source-agreements"]);
+                }
+
+                if (ConfigureImeApp("UniKey", dir, "UniKey*.exe"))
+                {
+                    exit = 0;
+                }
+            }
+            else if (string.Equals(id, "lamquangminh.EVKey", StringComparison.OrdinalIgnoreCase))
+            {
+                var dir = @"C:\BoGoTiengViet\EVKey";
+                Directory.CreateDirectory(dir);
+                exit = await RunProcessAsync(wingetExe, ["install", "--id", id, "--exact", "--silent", "--location", dir, "--accept-package-agreements", "--accept-source-agreements"]);
+                if (exit != 0)
+                {
+                    exit = await RunProcessAsync(wingetExe, ["install", "--id", id, "--exact", "--silent", "--accept-package-agreements", "--accept-source-agreements"]);
+                }
+
+                if (ConfigureImeApp("EVKey", dir, "EVKey*.exe"))
+                {
+                    exit = 0;
+                }
+            }
+            else if (viLocaleApps.Contains(id))
+            {
+                exit = await RunProcessAsync(wingetExe, ["install", "--id", id, "--exact", "--silent", "--locale", "vi-VN", "--accept-package-agreements", "--accept-source-agreements"]);
+                if (exit != 0)
+                {
+                    exit = await RunProcessAsync(wingetExe, ["install", "--id", id, "--exact", "--silent", "--accept-package-agreements", "--accept-source-agreements"]);
+                }
+            }
+            else
+            {
+                exit = await RunProcessAsync(wingetExe, ["install", "--id", id, "--exact", "--silent", "--accept-package-agreements", "--accept-source-agreements"]);
+            }
+
+            if (string.Equals(id, "Google.Chrome", StringComparison.OrdinalIgnoreCase) && exit == 0)
+            {
+                try
+                {
+                    using var key = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Policies\Google\Chrome");
+                    key.SetValue("ApplicationLocaleValue", "vi", RegistryValueKind.String);
+                }
+                catch
+                {
+                    // Best-effort policy.
+                }
+            }
+
+            if (exit == 0)
+            {
+                successCount++;
+            }
+            else
+            {
+                errorCount++;
+                _logger.LogWarning("Cài đặt {Id} qua winget trả về mã lỗi {Code}.", id, exit);
+            }
+        }
+
+        if (installOffice)
+        {
+            Post("Đang tải Office Deployment Tool & cài đặt Microsoft Office (vui lòng đợi 5-15 phút)...");
+            var odtDir = Path.Combine(Path.GetTempPath(), "LKPCGS-ODT");
+            Directory.CreateDirectory(odtDir);
+            await RunProcessAsync(wingetExe, ["install", "--id", "Microsoft.OfficeDeploymentTool", "--exact", "--silent", "--location", odtDir, "--accept-package-agreements", "--accept-source-agreements"]);
+
+            var setupExe = Directory.Exists(odtDir)
+                ? Directory.GetFiles(odtDir, "setup.exe", SearchOption.AllDirectories).FirstOrDefault()
+                : null;
+            setupExe ??= Directory.Exists(@"C:\Program Files\OfficeDeploymentTool")
+                ? Directory.GetFiles(@"C:\Program Files\OfficeDeploymentTool", "setup.exe", SearchOption.AllDirectories).FirstOrDefault()
+                : null;
+
+            if (setupExe is not null)
+            {
+                var channel = officeProductId switch
+                {
+                    "ProPlus2024Volume" => "PerpetualVL2024",
+                    "ProPlus2019Volume" => "PerpetualVL2019",
+                    "O365ProPlusRetail" or "ProPlusRetail" => "Current",
+                    _ => "PerpetualVL2021",
+                };
+                var excludedList = excludedOfficeApps.ToList();
+                var excludeOneDrive = excludedList.Any(x => string.Equals(x, "OneDrive", StringComparison.OrdinalIgnoreCase));
+                if (excludeOneDrive && !excludedList.Any(x => string.Equals(x, "Groove", StringComparison.OrdinalIgnoreCase)))
+                {
+                    excludedList.Add("Groove");
+                }
+
+                var excludes = string.Join("\r\n", excludedList.Select(x => $"      <ExcludeApp ID=\"{x}\" />"));
+                var xml =
+                    "<Configuration>\r\n" +
+                    $"  <Add OfficeClientEdition=\"64\" Channel=\"{channel}\">\r\n" +
+                    $"    <Product ID=\"{officeProductId}\">\r\n" +
+                    "      <Language ID=\"en-us\" />\r\n" +
+                    (string.IsNullOrEmpty(excludes) ? string.Empty : excludes + "\r\n") +
+                    "    </Product>\r\n" +
+                    "  </Add>\r\n" +
+                    "  <Display Level=\"Full\" AcceptEULA=\"TRUE\" />\r\n" +
+                    "</Configuration>\r\n";
+                var cfgPath = Path.Combine(odtDir, "OfficeConfig.xml");
+                await File.WriteAllTextAsync(cfgPath, xml);
+                var officeExit = await RunProcessAsync(setupExe, ["/configure", cfgPath]);
+                if (excludeOneDrive)
+                {
+                    await RunProcessAsync("powershell.exe", [
+                        "-NoProfile", "-Command",
+                        "Stop-Process -Name 'OneDrive' -Force -ErrorAction SilentlyContinue; @(\"$env:SystemRoot\\System32\\OneDriveSetup.exe\",\"$env:SystemRoot\\SysWOW64\\OneDriveSetup.exe\") | ForEach-Object { if (Test-Path $_) { Start-Process $_ -ArgumentList '/uninstall' -Wait -NoNewWindow -ErrorAction SilentlyContinue } }; Get-AppxPackage -AllUsers -Name '*OneDriveSync*' -ErrorAction SilentlyContinue | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue"
+                    ]);
+                }
+                if (officeExit == 0)
+                {
+                    successCount++;
+                }
+                else
+                {
+                    errorCount++;
+                }
+            }
+            else
+            {
+                errorCount++;
+            }
+        }
+
+        var summary = errorCount == 0
+            ? $"Đã cài đặt thành công {successCount} mục đã chọn!"
+            : $"Đã cài thành công {successCount} mục, có {errorCount} mục gặp lỗi/cảnh báo.";
+        return (errorCount, summary);
+    }
+
+    private void Post(string message) => _dispatcher.Post(() => StatusText = message);
+
+    private static async Task<string?> ResolveOrBootstrapWingetAsync()
+    {
+        var candidate = FindWingetExe();
+        if (candidate is not null)
+        {
+            return candidate;
+        }
+
+        await RunProcessAsync("powershell.exe", [
+            "-NoProfile", "-Command",
+            "try { Add-AppxPackage -RegisterByFamilyName -MainPackage 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe' -ErrorAction SilentlyContinue } catch {}"
+        ]);
+        await Task.Delay(2000);
+        return FindWingetExe();
+    }
+
+    private static string? FindWingetExe()
+    {
+        var alias = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Microsoft", "WindowsApps", "winget.exe");
+        if (File.Exists(alias))
+        {
+            return alias;
+        }
+
+        try
+        {
+            var winApps = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WindowsApps");
+            if (Directory.Exists(winApps))
+            {
+                var found = Directory.GetDirectories(winApps, "Microsoft.DesktopAppInstaller_*")
+                    .Select(d => Path.Combine(d, "winget.exe"))
+                    .FirstOrDefault(File.Exists);
+                if (found is not null)
+                {
+                    return found;
+                }
+            }
+        }
+        catch
+        {
+            // Access to WindowsApps may be restricted.
+        }
+
+        return null;
+    }
+
+    private static async Task<int> RunProcessAsync(string fileName, IReadOnlyList<string> args)
+    {
+        var psi = new ProcessStartInfo
+        {
+            FileName = fileName,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        foreach (var a in args)
+        {
+            psi.ArgumentList.Add(a);
+        }
+
+        using var proc = Process.Start(psi);
+        if (proc is null)
+        {
+            return -1;
+        }
+
+        await proc.WaitForExitAsync();
+        return proc.ExitCode;
+    }
+
+    private static bool ConfigureImeApp(string appName, string targetDir, string exePattern)
+    {
+        try
+        {
+            Directory.CreateDirectory(targetDir);
+            var pkgRoot = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Microsoft", "WinGet", "Packages");
+            string? foundExe = Directory.GetFiles(targetDir, exePattern, SearchOption.AllDirectories).FirstOrDefault();
+
+            if (foundExe is null && Directory.Exists(pkgRoot))
+            {
+                foundExe = Directory.GetFiles(pkgRoot, exePattern, SearchOption.AllDirectories).FirstOrDefault();
+                if (foundExe is not null)
+                {
+                    var srcDir = Path.GetDirectoryName(foundExe)!;
+                    foreach (var f in Directory.GetFiles(srcDir))
+                    {
+                        File.Copy(f, Path.Combine(targetDir, Path.GetFileName(f)), overwrite: true);
+                    }
+
+                    foundExe = Path.Combine(targetDir, Path.GetFileName(foundExe));
+                }
+            }
+
+            if (foundExe is null || !File.Exists(foundExe))
+            {
+                return false;
+            }
+
+            using var compat = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers");
+            compat.SetValue(foundExe, "~ RUNASADMIN", RegistryValueKind.String);
+
+            _ = RunProcessAsync("schtasks.exe", ["/Create", "/TN", $"LKPCGS_{appName}", "/TR", $"\"{foundExe}\"", "/SC", "ONLOGON", "/RL", "HIGHEST", "/F"]).GetAwaiter().GetResult();
+
+            Process.Start(new ProcessStartInfo(foundExe) { WorkingDirectory = targetDir, UseShellExecute = true });
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static (HashSet<string> InstalledIds, bool OfficeInstalled) DetectInstalledApps()
+    {
+        var installedNames = new List<string>();
+        ReadUninstallDisplayNames(RegistryHive.LocalMachine, RegistryView.Registry64, installedNames);
+        ReadUninstallDisplayNames(RegistryHive.LocalMachine, RegistryView.Registry32, installedNames);
+        ReadUninstallDisplayNames(RegistryHive.CurrentUser, RegistryView.Default, installedNames);
+
+        var installed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        bool HasReg(params string[] keywords) =>
+            installedNames.Any(n => keywords.Any(k => n.Contains(k, StringComparison.OrdinalIgnoreCase)));
+
+        bool HasFile(params string[] paths) => paths.Any(File.Exists);
+
+        var pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        var pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+        if (HasReg("Google Chrome") || HasFile(Path.Combine(pf, "Google", "Chrome", "Application", "chrome.exe"), Path.Combine(pf86, "Google", "Chrome", "Application", "chrome.exe")))
+        {
+            installed.Add("Google.Chrome");
+        }
+
+        if (HasReg("CocCoc", "Cốc Cốc") || HasFile(Path.Combine(local, "CocCoc", "Browser", "Application", "browser.exe")))
+        {
+            installed.Add("CocCoc.CocCoc");
+        }
+
+        if (HasReg("WinRAR") || HasFile(Path.Combine(pf, "WinRAR", "WinRAR.exe"), Path.Combine(pf86, "WinRAR", "WinRAR.exe")))
+        {
+            installed.Add("RARLab.WinRAR");
+        }
+
+        if (HasReg("7-Zip") || HasFile(Path.Combine(pf, "7-Zip", "7zFM.exe"), Path.Combine(pf86, "7-Zip", "7zFM.exe")))
+        {
+            installed.Add("7zip.7zip");
+        }
+
+        if (HasReg("UniKey") || Directory.Exists(@"C:\BoGoTiengViet\UniKey") && Directory.GetFiles(@"C:\BoGoTiengViet\UniKey", "UniKey*.exe").Length > 0)
+        {
+            installed.Add("UniKey.UniKey");
+        }
+
+        if (HasReg("EVKey") || Directory.Exists(@"C:\BoGoTiengViet\EVKey") && Directory.GetFiles(@"C:\BoGoTiengViet\EVKey", "EVKey*.exe").Length > 0)
+        {
+            installed.Add("lamquangminh.EVKey");
+        }
+
+        if (HasReg("Zalo") || HasFile(Path.Combine(local, "Programs", "Zalo", "Zalo.exe")))
+        {
+            installed.Add("VNGCorp.Zalo");
+        }
+
+        if (HasReg("UltraViewer") || HasFile(Path.Combine(pf86, "UltraViewer", "UltraViewer_Desktop.exe")))
+        {
+            installed.Add("DucFabulous.UltraViewer");
+        }
+
+        if (HasReg("TeamViewer") || HasFile(Path.Combine(pf, "TeamViewer", "TeamViewer.exe"), Path.Combine(pf86, "TeamViewer", "TeamViewer.exe")))
+        {
+            installed.Add("TeamViewer.TeamViewer");
+        }
+
+        if (HasReg("Foxit") || HasFile(Path.Combine(pf86, "Foxit Software", "Foxit PDF Reader", "FoxitPDFReader.exe")))
+        {
+            installed.Add("Foxit.FoxitReader");
+        }
+
+        if (HasReg("K-Lite"))
+        {
+            installed.Add("CodecGuide.K-LiteCodecPack.Standard");
+        }
+
+        var officeInstalled = HasReg("Microsoft 365", "Microsoft Office Professional", "Microsoft Office LTSC");
+        return (installed, officeInstalled);
+    }
+
+    private static void ReadUninstallDisplayNames(RegistryHive hive, RegistryView view, List<string> target)
+    {
+        try
+        {
+            using var baseKey = RegistryKey.OpenBaseKey(hive, view);
+            using var uninstall = baseKey.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall");
+            if (uninstall is null)
+            {
+                return;
+            }
+
+            foreach (var subName in uninstall.GetSubKeyNames())
+            {
+                using var sub = uninstall.OpenSubKey(subName);
+                var name = sub?.GetValue("DisplayName") as string;
+                if (!string.IsNullOrWhiteSpace(name))
+                {
+                    target.Add(name.Trim());
+                }
+            }
+        }
+        catch
+        {
+            // Ignore unreadable hive.
+        }
+    }
+}

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>LinhKienPCGiaSi.WindowsInstaller.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\LinhKienPCGiaSi.WindowsInstaller.Core\LinhKienPCGiaSi.WindowsInstaller.Core.csproj" />
+    <ProjectReference Include="..\LinhKienPCGiaSi.WindowsInstaller.Infrastructure\LinhKienPCGiaSi.WindowsInstaller.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

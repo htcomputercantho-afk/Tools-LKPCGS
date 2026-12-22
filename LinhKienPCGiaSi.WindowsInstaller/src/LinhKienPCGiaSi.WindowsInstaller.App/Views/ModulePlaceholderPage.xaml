@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="LinhKienPCGiaSi.WindowsInstaller.App.Views.ModulePlaceholderPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:LinhKienPCGiaSi.WindowsInstaller.App.Controls">
+    <controls:PageContentLayout x:Name="Layout">
+        <controls:PageContentLayout.MainContent>
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="{StaticResource Spacing16}">
+                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Spacing12}" VerticalAlignment="Center">
+                        <Border
+                            Width="40"
+                            Height="40"
+                            CornerRadius="{StaticResource RadiusLarge}"
+                            Background="{ThemeResource BrandPrimarySubtleBrush}">
+                            <FontIcon
+                                FontFamily="{StaticResource AppIconFontFamily}"
+                                Glyph="&#xE90F;"
+                                FontSize="18"
+                                Foreground="{ThemeResource BrandPrimaryBrush}" />
+                        </Border>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <ContentControl
+                                x:Name="SectionBadge"
+                                Style="{StaticResource BadgeInfoStyle}"
+                                Content="CÔNG CỤ" />
+                            <TextBlock
+                                Style="{StaticResource BodySmallTextStyle}"
+                                Text="Module đang trong lộ trình phát triển" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Rectangle Style="{StaticResource DividerStyle}" />
+
+                    <TextBlock
+                        Style="{StaticResource BodyTextStyle}"
+                        Foreground="{ThemeResource TextSecondaryBrush}"
+                        Text="Chức năng nghiệp vụ của module này chưa được kích hoạt trong Phase 1C. Khung điều hướng và bố cục nội dung đã sẵn sàng để tích hợp an toàn ở các giai đoạn tiếp theo." />
+                </StackPanel>
+            </Border>
+        </controls:PageContentLayout.MainContent>
+
+        <controls:PageContentLayout.SupportingContent>
+            <Border
+                Background="{ThemeResource SurfaceSecondaryBrush}"
+                BorderBrush="{ThemeResource BorderSubtleBrush}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource RadiusLarge}"
+                Padding="20,16">
+                <StackPanel Spacing="{StaticResource Spacing4}">
+                    <TextBlock Style="{StaticResource LabelTextStyle}" Text="Ghi chú kiến trúc" />
+                    <TextBlock
+                        Style="{StaticResource BodySmallTextStyle}"
+                        Text="Mọi thao tác hệ thống và ổ đĩa sau này sẽ được tách hoàn toàn vào tầng Infrastructure và kiểm thử độc lập trước khi tích hợp lên giao diện." />
+                </StackPanel>
+            </Border>
+        </controls:PageContentLayout.SupportingContent>
+    </controls:PageContentLayout>
+</Page>

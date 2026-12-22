@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Single entry point of the Design System. Merged once in App.xaml.
+  Order matters only for StaticResource references inside the same file;
+  styles use ThemeResource for tokens so they resolve lazily.
+-->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="ms-appx:///Styles/Colors/ColorTokens.xaml" />
+        <ResourceDictionary Source="ms-appx:///Styles/Metrics/Metrics.xaml" />
+        <ResourceDictionary Source="ms-appx:///Styles/Typography/Typography.xaml" />
+        <ResourceDictionary Source="ms-appx:///Styles/Controls/ThemeOverrides.xaml" />
+        <ResourceDictionary Source="ms-appx:///Styles/Controls/ButtonStyles.xaml" />
+        <ResourceDictionary Source="ms-appx:///Styles/Controls/TextBoxStyles.xaml" />
+        <ResourceDictionary Source="ms-appx:///Styles/Controls/ComboBoxStyles.xaml" />
+        <ResourceDictionary Source="ms-appx:///Styles/Controls/SelectionStyles.xaml" />
+        <ResourceDictionary Source="ms-appx:///Styles/Controls/CardStyles.xaml" />
+        <ResourceDictionary Source="ms-appx:///Styles/Controls/BadgeStyles.xaml" />
+        <ResourceDictionary Source="ms-appx:///Styles/Controls/ProgressStyles.xaml" />
+        <ResourceDictionary Source="ms-appx:///Styles/Controls/CommonStyles.xaml" />
+        <ResourceDictionary Source="ms-appx:///Styles/Controls/NavigationStyles.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+</ResourceDictionary>

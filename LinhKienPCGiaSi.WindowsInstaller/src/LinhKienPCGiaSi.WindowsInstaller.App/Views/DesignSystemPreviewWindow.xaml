@@ -1,0 +1,368 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="LinhKienPCGiaSi.WindowsInstaller.App.Views.DesignSystemPreviewWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid x:Name="RootGrid" Background="{ThemeResource AppBackgroundBrush}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Padding="{StaticResource PaddingPage}" Spacing="{StaticResource Spacing24}" MaxWidth="1120">
+
+                <!-- Header -->
+                <StackPanel Spacing="{StaticResource Spacing8}">
+                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Spacing12}">
+                        <TextBlock Style="{StaticResource Heading1TextStyle}" Text="Design System Preview" />
+                        <ContentControl Style="{StaticResource BadgeInfoStyle}" Content="Modern Light · Phase 1B" />
+                    </StackPanel>
+                    <TextBlock
+                        Style="{StaticResource BodySmallTextStyle}"
+                        Text="Linh Kiện PC Giá Sỉ Windows Installer — Bảng kiểm tra nội bộ token màu sắc, typography, spacing, radius và control styles." />
+                </StackPanel>
+
+                <Rectangle Style="{StaticResource DividerStyle}" />
+
+                <!-- 1. Color Palette -->
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="{StaticResource Spacing16}">
+                        <TextBlock Style="{StaticResource Heading2TextStyle}" Text="1. Bảng màu (Color Tokens)" />
+
+                        <TextBlock Style="{StaticResource LabelTextStyle}" Text="Brand" />
+                        <Grid ColumnSpacing="{StaticResource Spacing12}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Background="{ThemeResource BrandPrimaryBrush}" CornerRadius="{StaticResource RadiusMedium}" Padding="12,10">
+                                <TextBlock Foreground="{ThemeResource TextOnBrandBrush}" Style="{StaticResource CaptionTextStyle}" Text="Primary" />
+                            </Border>
+                            <Border Grid.Column="1" Background="{ThemeResource BrandPrimaryHoverBrush}" CornerRadius="{StaticResource RadiusMedium}" Padding="12,10">
+                                <TextBlock Foreground="{ThemeResource TextOnBrandBrush}" Style="{StaticResource CaptionTextStyle}" Text="Primary Hover" />
+                            </Border>
+                            <Border Grid.Column="2" Background="{ThemeResource BrandPrimaryPressedBrush}" CornerRadius="{StaticResource RadiusMedium}" Padding="12,10">
+                                <TextBlock Foreground="{ThemeResource TextOnBrandBrush}" Style="{StaticResource CaptionTextStyle}" Text="Primary Pressed" />
+                            </Border>
+                            <Border Grid.Column="3" Background="{ThemeResource BrandPrimaryDisabledBrush}" CornerRadius="{StaticResource RadiusMedium}" Padding="12,10">
+                                <TextBlock Foreground="{ThemeResource TextOnBrandBrush}" Style="{StaticResource CaptionTextStyle}" Text="Primary Disabled" />
+                            </Border>
+                        </Grid>
+
+                        <TextBlock Style="{StaticResource LabelTextStyle}" Text="Background &amp; Surface" />
+                        <Grid ColumnSpacing="{StaticResource Spacing12}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Background="{ThemeResource AppBackgroundBrush}" BorderBrush="{ThemeResource BorderDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusMedium}" Padding="12,10">
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="App Background" />
+                            </Border>
+                            <Border Grid.Column="1" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource BorderDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusMedium}" Padding="12,10">
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Surface" />
+                            </Border>
+                            <Border Grid.Column="2" Background="{ThemeResource SurfaceSecondaryBrush}" BorderBrush="{ThemeResource BorderDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusMedium}" Padding="12,10">
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Surface Secondary" />
+                            </Border>
+                            <Border Grid.Column="3" Background="{ThemeResource SurfaceElevatedBrush}" BorderBrush="{ThemeResource BorderDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusMedium}" Padding="12,10">
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Surface Elevated" />
+                            </Border>
+                        </Grid>
+
+                        <TextBlock Style="{StaticResource LabelTextStyle}" Text="Text &amp; Border" />
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Spacing20}">
+                            <TextBlock Foreground="{ThemeResource TextPrimaryBrush}" Style="{StaticResource BodyTextStyle}" Text="Primary Text" />
+                            <TextBlock Foreground="{ThemeResource TextSecondaryBrush}" Style="{StaticResource BodyTextStyle}" Text="Secondary Text" />
+                            <TextBlock Foreground="{ThemeResource TextMutedBrush}" Style="{StaticResource BodyTextStyle}" Text="Muted Text" />
+                            <TextBlock Foreground="{ThemeResource TextDisabledBrush}" Style="{StaticResource BodyTextStyle}" Text="Disabled Text" />
+                        </StackPanel>
+                        <Grid ColumnSpacing="{StaticResource Spacing12}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource BorderDefaultBrush}" BorderThickness="2" CornerRadius="{StaticResource RadiusMedium}" Padding="12,8">
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Default Border" />
+                            </Border>
+                            <Border Grid.Column="1" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource BorderSubtleBrush}" BorderThickness="2" CornerRadius="{StaticResource RadiusMedium}" Padding="12,8">
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Subtle Border" />
+                            </Border>
+                            <Border Grid.Column="2" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource BorderFocusBrush}" BorderThickness="2" CornerRadius="{StaticResource RadiusMedium}" Padding="12,8">
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Focus Border" />
+                            </Border>
+                        </Grid>
+
+                        <TextBlock Style="{StaticResource LabelTextStyle}" Text="Semantic" />
+                        <Grid ColumnSpacing="{StaticResource Spacing12}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Background="{ThemeResource SuccessBrush}" CornerRadius="{StaticResource RadiusMedium}" Padding="12,10">
+                                <TextBlock Foreground="{ThemeResource TextOnBrandBrush}" Style="{StaticResource CaptionTextStyle}" Text="Success" />
+                            </Border>
+                            <Border Grid.Column="1" Background="{ThemeResource WarningBrush}" CornerRadius="{StaticResource RadiusMedium}" Padding="12,10">
+                                <TextBlock Foreground="{ThemeResource TextOnBrandBrush}" Style="{StaticResource CaptionTextStyle}" Text="Warning" />
+                            </Border>
+                            <Border Grid.Column="2" Background="{ThemeResource ErrorBrush}" CornerRadius="{StaticResource RadiusMedium}" Padding="12,10">
+                                <TextBlock Foreground="{ThemeResource TextOnBrandBrush}" Style="{StaticResource CaptionTextStyle}" Text="Error" />
+                            </Border>
+                            <Border Grid.Column="3" Background="{ThemeResource InfoBrush}" CornerRadius="{StaticResource RadiusMedium}" Padding="12,10">
+                                <TextBlock Foreground="{ThemeResource TextOnBrandBrush}" Style="{StaticResource CaptionTextStyle}" Text="Information" />
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 2. Typography -->
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="{StaticResource Spacing12}">
+                        <TextBlock Style="{StaticResource Heading2TextStyle}" Text="2. Typography (Tiếng Việt)" />
+                        <TextBlock Style="{StaticResource DisplayTextStyle}" Text="Display — Linh Kiện PC Giá Sỉ" />
+                        <TextBlock Style="{StaticResource Heading1TextStyle}" Text="Heading 1 — Cài đặt Windows nhanh chóng" />
+                        <TextBlock Style="{StaticResource Heading2TextStyle}" Text="Heading 2 — Quản lý phân vùng và ổ đĩa" />
+                        <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Heading 3 — Thông số phần cứng chi tiết" />
+                        <TextBlock Style="{StaticResource BodyLargeTextStyle}" Text="Body Large — Hỗ trợ chuẩn UEFI/GPT và Legacy/MBR với giao diện rõ ràng, dễ đọc." />
+                        <TextBlock Style="{StaticResource BodyTextStyle}" Text="Body — Phông chữ mặc định Segoe UI Variable hiển thị đầy đủ dấu tiếng Việt trên Windows 10 và Windows 11." />
+                        <TextBlock Style="{StaticResource BodySmallTextStyle}" Text="Body Small — Ghi chú kỹ thuật, thông tin phụ trợ cho từng bước thao tác." />
+                        <TextBlock Style="{StaticResource LabelTextStyle}" Text="Label — Nhãn trường nhập liệu hoặc tiêu đề nhóm" />
+                        <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Caption — Phiên bản 0.1.0 · Chỉ phục vụ xem trước giao diện" />
+                        <TextBlock Style="{StaticResource ButtonTextStyle}" Text="Button Text — Văn bản nút bấm" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 3. Spacing, Radius & Elevation -->
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="{StaticResource Spacing16}">
+                        <TextBlock Style="{StaticResource Heading2TextStyle}" Text="3. Spacing, Corner Radius &amp; Elevation" />
+
+                        <TextBlock Style="{StaticResource LabelTextStyle}" Text="Spacing Scale (4, 8, 12, 16, 20, 24, 32, 40)" />
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Spacing12}" VerticalAlignment="Bottom">
+                            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                <Border Width="{StaticResource Spacing4}" Height="24" Background="{ThemeResource BrandPrimaryBrush}" CornerRadius="2" />
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="4" HorizontalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                <Border Width="{StaticResource Spacing8}" Height="24" Background="{ThemeResource BrandPrimaryBrush}" CornerRadius="2" />
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="8" HorizontalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                <Border Width="{StaticResource Spacing12}" Height="24" Background="{ThemeResource BrandPrimaryBrush}" CornerRadius="2" />
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="12" HorizontalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                <Border Width="{StaticResource Spacing16}" Height="24" Background="{ThemeResource BrandPrimaryBrush}" CornerRadius="2" />
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="16" HorizontalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                <Border Width="{StaticResource Spacing20}" Height="24" Background="{ThemeResource BrandPrimaryBrush}" CornerRadius="2" />
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="20" HorizontalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                <Border Width="{StaticResource Spacing24}" Height="24" Background="{ThemeResource BrandPrimaryBrush}" CornerRadius="2" />
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="24" HorizontalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                <Border Width="{StaticResource Spacing32}" Height="24" Background="{ThemeResource BrandPrimaryBrush}" CornerRadius="2" />
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="32" HorizontalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                <Border Width="{StaticResource Spacing40}" Height="24" Background="{ThemeResource BrandPrimaryBrush}" CornerRadius="2" />
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="40" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock Style="{StaticResource LabelTextStyle}" Text="Corner Radius (Small 4, Medium 6, Large 8, Extra Large 12)" />
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Spacing16}">
+                            <Border Width="110" Height="44" Background="{ThemeResource SurfaceSecondaryBrush}" BorderBrush="{ThemeResource BorderDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusSmall}">
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Small (4)" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Border Width="110" Height="44" Background="{ThemeResource SurfaceSecondaryBrush}" BorderBrush="{ThemeResource BorderDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusMedium}">
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Medium (6)" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Border Width="110" Height="44" Background="{ThemeResource SurfaceSecondaryBrush}" BorderBrush="{ThemeResource BorderDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusLarge}">
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Large (8)" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Border Width="130" Height="44" Background="{ThemeResource SurfaceSecondaryBrush}" BorderBrush="{ThemeResource BorderDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusExtraLarge}">
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Extra Large (12)" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- 4. Buttons -->
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="{StaticResource Spacing16}">
+                        <TextBlock Style="{StaticResource Heading2TextStyle}" Text="4. Buttons" />
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Spacing12}">
+                            <Button Style="{StaticResource PrimaryButtonStyle}" Content="Primary" />
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Content="Secondary" />
+                            <Button Style="{StaticResource SubtleButtonStyle}" Content="Subtle / Text" />
+                            <Button Style="{StaticResource DangerButtonStyle}" Content="Danger" />
+                            <Button Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="Làm mới">
+                                <ToolTipService.ToolTip>
+                                    <ToolTip Style="{StaticResource AppToolTipStyle}" Content="Nút biểu tượng (Icon Button) kèm ToolTip" />
+                                </ToolTipService.ToolTip>
+                                <FontIcon FontFamily="{StaticResource AppIconFontFamily}" Glyph="&#xE72C;" FontSize="16" />
+                            </Button>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Spacing12}">
+                            <Button Style="{StaticResource PrimaryButtonStyle}" Content="Primary Disabled" IsEnabled="False" />
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Content="Secondary Disabled" IsEnabled="False" />
+                            <Button Style="{StaticResource SubtleButtonStyle}" Content="Subtle Disabled" IsEnabled="False" />
+                            <Button Style="{StaticResource DangerButtonStyle}" Content="Danger Disabled" IsEnabled="False" />
+                            <Button Style="{StaticResource IconButtonStyle}" IsEnabled="False" AutomationProperties.Name="Vô hiệu">
+                                <FontIcon FontFamily="{StaticResource AppIconFontFamily}" Glyph="&#xE72C;" FontSize="16" />
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- 5. TextBox & ComboBox -->
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="{StaticResource Spacing16}">
+                        <TextBlock Style="{StaticResource Heading2TextStyle}" Text="5. TextBox &amp; ComboBox" />
+                        <Grid ColumnSpacing="{StaticResource Spacing16}" RowSpacing="{StaticResource Spacing12}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="0" Grid.Column="0" Spacing="{StaticResource Spacing4}">
+                                <TextBlock Style="{StaticResource LabelTextStyle}" Text="TextBox mặc định" />
+                                <TextBox Style="{StaticResource InputTextBoxStyle}" PlaceholderText="Nhập đường dẫn tệp ISO..." />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{StaticResource Spacing4}">
+                                <TextBlock Style="{StaticResource LabelTextStyle}" Text="TextBox vô hiệu (Disabled)" />
+                                <TextBox Style="{StaticResource InputTextBoxStyle}" Text="Chỉ đọc / không thể chỉnh sửa" IsEnabled="False" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="1" Grid.Column="0" Spacing="{StaticResource Spacing4}">
+                                <TextBlock Style="{StaticResource LabelTextStyle}" Text="TextBox lỗi xác thực (Validation Error)" />
+                                <TextBox Style="{StaticResource ValidationErrorTextBoxStyle}" Text="D:\invalid\path.iso" />
+                                <TextBlock Style="{StaticResource ValidationMessageTextStyle}" Text="Đường dẫn không tồn tại hoặc định dạng ảnh không hợp lệ." />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="{StaticResource Spacing4}">
+                                <TextBlock Style="{StaticResource LabelTextStyle}" Text="ComboBox" />
+                                <ComboBox Style="{StaticResource InputComboBoxStyle}" HorizontalAlignment="Stretch" SelectedIndex="0">
+                                    <ComboBoxItem Content="Windows 11 Pro (x64)" />
+                                    <ComboBoxItem Content="Windows 11 Home (x64)" />
+                                    <ComboBoxItem Content="Windows 10 Pro (x64)" />
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 6. Selection Controls -->
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="{StaticResource Spacing16}">
+                        <TextBlock Style="{StaticResource Heading2TextStyle}" Text="6. CheckBox, RadioButton &amp; ToggleSwitch" />
+                        <Grid ColumnSpacing="{StaticResource Spacing24}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Spacing="{StaticResource Spacing8}">
+                                <TextBlock Style="{StaticResource LabelTextStyle}" Text="CheckBox" />
+                                <CheckBox Style="{StaticResource AppCheckBoxStyle}" Content="Kiểm tra SHA-256 trước khi ghi" IsChecked="True" />
+                                <CheckBox Style="{StaticResource AppCheckBoxStyle}" Content="Bỏ qua bước xác nhận phụ" />
+                                <CheckBox Style="{StaticResource AppCheckBoxStyle}" Content="Tùy chọn vô hiệu" IsEnabled="False" IsChecked="True" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Spacing="{StaticResource Spacing8}">
+                                <TextBlock Style="{StaticResource LabelTextStyle}" Text="RadioButton" />
+                                <RadioButton Style="{StaticResource AppRadioButtonStyle}" GroupName="PartitionScheme" Content="GPT (UEFI)" IsChecked="True" />
+                                <RadioButton Style="{StaticResource AppRadioButtonStyle}" GroupName="PartitionScheme" Content="MBR (Legacy BIOS)" />
+                                <RadioButton Style="{StaticResource AppRadioButtonStyle}" GroupName="PartitionScheme" Content="Không khả dụng" IsEnabled="False" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Spacing="{StaticResource Spacing8}">
+                                <TextBlock Style="{StaticResource LabelTextStyle}" Text="ToggleSwitch" />
+                                <ToggleSwitch Style="{StaticResource AppToggleSwitchStyle}" Header="Ghi nhật ký chi tiết" OnContent="Bật" OffContent="Tắt" IsOn="True" />
+                                <ToggleSwitch Style="{StaticResource AppToggleSwitchStyle}" Header="Chế độ nâng cao" OnContent="Bật" OffContent="Tắt" IsEnabled="False" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 7. Cards & Badges -->
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="{StaticResource Spacing16}">
+                        <TextBlock Style="{StaticResource Heading2TextStyle}" Text="7. Card &amp; Badge" />
+
+                        <Grid ColumnSpacing="{StaticResource Spacing16}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Style="{StaticResource CardStyle}">
+                                <StackPanel Spacing="{StaticResource Spacing8}">
+                                    <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Default Card" />
+                                    <TextBlock Style="{StaticResource BodySmallTextStyle}" Text="Hiển thị khối thông tin tĩnh, có viền nhẹ và độ nổi subtle." />
+                                </StackPanel>
+                            </Border>
+
+                            <Button Grid.Column="1" Style="{StaticResource InteractiveCardStyle}">
+                                <StackPanel Spacing="{StaticResource Spacing8}">
+                                    <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Interactive Card" />
+                                    <TextBlock Style="{StaticResource BodySmallTextStyle}" Text="Hỗ trợ hover, pressed và focus keyboard để chọn module hoặc tác vụ." />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <Rectangle Style="{StaticResource DividerStyle}" />
+
+                        <TextBlock Style="{StaticResource LabelTextStyle}" Text="Badges" />
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Spacing8}">
+                            <ContentControl Style="{StaticResource BadgeNeutralStyle}" Content="Neutral" />
+                            <ContentControl Style="{StaticResource BadgeSuccessStyle}" Content="Success · Sẵn sàng" />
+                            <ContentControl Style="{StaticResource BadgeWarningStyle}" Content="Warning · Cần kiểm tra" />
+                            <ContentControl Style="{StaticResource BadgeErrorStyle}" Content="Error · Không tương thích" />
+                            <ContentControl Style="{StaticResource BadgeInfoStyle}" Content="Information · UEFI" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- 8. Progress & Dialog -->
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="{StaticResource Spacing16}">
+                        <TextBlock Style="{StaticResource Heading2TextStyle}" Text="8. ProgressBar, ProgressRing &amp; ContentDialog" />
+
+                        <StackPanel Spacing="{StaticResource Spacing8}">
+                            <TextBlock Style="{StaticResource LabelTextStyle}" Text="Determinate ProgressBar (65%)" />
+                            <ProgressBar Style="{StaticResource AppProgressBarStyle}" Value="65" Maximum="100" />
+                            <TextBlock Style="{StaticResource LabelTextStyle}" Text="Indeterminate ProgressBar" Margin="0,8,0,0" />
+                            <ProgressBar Style="{StaticResource AppProgressBarStyle}" IsIndeterminate="True" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Spacing16}" VerticalAlignment="Center">
+                            <ProgressRing Style="{StaticResource AppProgressRingStyle}" IsActive="True" />
+                            <TextBlock Style="{StaticResource BodySmallTextStyle}" Text="Đang kiểm tra trạng thái thành phần giao diện..." VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <Rectangle Style="{StaticResource DividerStyle}" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Spacing12}">
+                            <Button x:Name="OpenDialogButton" Style="{StaticResource PrimaryButtonStyle}" Content="Mở ContentDialog mẫu" Click="OnOpenDialogClick" />
+                            <TextBlock x:Name="DialogResultText" Style="{StaticResource BodySmallTextStyle}" VerticalAlignment="Center" Text="Nhấn để kiểm tra hộp thoại an toàn (không thao tác hệ thống)." />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>

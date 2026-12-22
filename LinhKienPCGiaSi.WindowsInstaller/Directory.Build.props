@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <Company>Linh Kiện PC Giá Sỉ</Company>
+    <Product>Linh Kiện PC Giá Sỉ Windows Installer</Product>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+</Project>

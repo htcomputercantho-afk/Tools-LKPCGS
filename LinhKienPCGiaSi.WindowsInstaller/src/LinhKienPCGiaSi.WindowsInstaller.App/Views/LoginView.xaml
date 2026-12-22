@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="LinhKienPCGiaSi.WindowsInstaller.App.Views.LoginView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Background="{ThemeResource AppBackgroundBrush}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="0.88*" />
+            <ColumnDefinition Width="1.12*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ===== LEFT: DEEP NAVY BRAND SHOWCASE ===== -->
+        <Border
+            Grid.Column="0"
+            Background="{ThemeResource SidebarBackgroundBrush}"
+            BorderBrush="{ThemeResource SidebarBorderBrush}"
+            BorderThickness="0,0,1,0"
+            Padding="28,32,28,20">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Brand Identity + PRO Badge -->
+                <StackPanel Grid.Row="0" Spacing="{StaticResource Spacing20}">
+                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Spacing12}" VerticalAlignment="Center">
+                        <Image
+                            Width="52"
+                            Height="52"
+                            Source="ms-appx:///Assets/AppLogo.png"
+                            Stretch="Uniform" />
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                FontFamily="{StaticResource AppDisplayFontFamily}"
+                                FontSize="17"
+                                FontWeight="SemiBold"
+                                Foreground="{ThemeResource SidebarTextPrimaryBrush}"
+                                Text="Linh Kiện PC Giá Sỉ" />
+                            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Spacing8}" VerticalAlignment="Center">
+                                <TextBlock
+                                    FontFamily="{StaticResource AppFontFamily}"
+                                    FontSize="12.5"
+                                    Foreground="{ThemeResource SidebarTextMutedBrush}"
+                                    Text="Windows Installer" />
+                                <Border Style="{StaticResource SidebarProBadgeStyle}">
+                                    <TextBlock
+                                        FontFamily="{StaticResource AppFontFamily}"
+                                        FontSize="10.5"
+                                        FontWeight="Bold"
+                                        CharacterSpacing="60"
+                                        Foreground="{ThemeResource SidebarProForegroundBrush}"
+                                        Text="PRO" />
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <TextBlock
+                        FontFamily="{StaticResource AppDisplayFontFamily}"
+                        FontSize="20"
+                        FontWeight="SemiBold"
+                        LineHeight="28"
+                        TextWrapping="Wrap"
+                        Foreground="{ThemeResource SidebarTextPrimaryBrush}"
+                        Text="Công cụ triển khai Windows chuyên nghiệp cho kỹ thuật viên" />
+
+                    <TextBlock
+                        FontFamily="{StaticResource AppFontFamily}"
+                        FontSize="12.5"
+                        LineHeight="19"
+                        TextWrapping="Wrap"
+                        Foreground="{ThemeResource SidebarTextSecondaryBrush}"
+                        Text="Cài đặt Windows sạch trực tiếp từ hệ điều hành hiện tại qua WinPE tự động, tối ưu cho hỗ trợ khách hàng từ xa." />
+                </StackPanel>
+
+                <!-- Feature Highlights -->
+                <StackPanel Grid.Row="1" VerticalAlignment="Center" Spacing="{StaticResource Spacing12}" Margin="0,16,0,16">
+                    <Grid ColumnSpacing="{StaticResource Spacing12}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="32" Height="32" CornerRadius="{StaticResource RadiusMedium}" Background="{ThemeResource SidebarItemSelectedBrush}">
+                            <FontIcon FontFamily="{StaticResource AppIconFontFamily}" Glyph="&#xE896;" FontSize="14" Foreground="{ThemeResource SidebarAccentBrush}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock FontFamily="{StaticResource AppFontFamily}" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource SidebarTextPrimaryBrush}" Text="Tự động vào WinPE cài sạch" />
+                            <TextBlock FontFamily="{StaticResource AppFontFamily}" FontSize="12" Foreground="{ThemeResource SidebarTextMutedBrush}" TextWrapping="Wrap" Text="Không cần USB boot hay thao tác BIOS phức tạp." />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid ColumnSpacing="{StaticResource Spacing12}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="32" Height="32" CornerRadius="{StaticResource RadiusMedium}" Background="{ThemeResource SidebarItemSelectedBrush}">
+                            <FontIcon FontFamily="{StaticResource AppIconFontFamily}" Glyph="&#xEDA2;" FontSize="14" Foreground="{ThemeResource SidebarAccentBrush}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock FontFamily="{StaticResource AppFontFamily}" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource SidebarTextPrimaryBrush}" Text="Quản lý phân vùng &amp; phần cứng" />
+                            <TextBlock FontFamily="{StaticResource AppFontFamily}" FontSize="12" Foreground="{ThemeResource SidebarTextMutedBrush}" TextWrapping="Wrap" Text="Dọn sạch phân vùng ẩn thừa, bảo vệ dữ liệu an toàn." />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid ColumnSpacing="{StaticResource Spacing12}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="32" Height="32" CornerRadius="{StaticResource RadiusMedium}" Background="{ThemeResource SidebarItemSelectedBrush}">
+                            <FontIcon FontFamily="{StaticResource AppIconFontFamily}" Glyph="&#xEA18;" FontSize="14" Foreground="{ThemeResource SidebarProForegroundBrush}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock FontFamily="{StaticResource AppFontFamily}" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource SidebarTextPrimaryBrush}" Text="Đặc quyền tài khoản PRO nội bộ" />
+                            <TextBlock FontFamily="{StaticResource AppFontFamily}" FontSize="12" Foreground="{ThemeResource SidebarTextMutedBrush}" TextWrapping="Wrap" Text="Mở khóa toàn bộ công cụ dành riêng cho đội ngũ kỹ thuật." />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+
+                <!-- Footer Version & Copyright -->
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="4">
+                    <TextBlock FontFamily="{StaticResource AppFontFamily}" FontSize="11.5" Foreground="{ThemeResource SidebarTextMutedBrush}" Text="Phiên bản:" />
+                    <TextBlock FontFamily="{StaticResource AppFontFamily}" FontSize="11.5" FontWeight="SemiBold" Foreground="{ThemeResource SidebarTextSecondaryBrush}" Text="{x:Bind ViewModel.AppVersion}" />
+                    <TextBlock FontFamily="{StaticResource AppFontFamily}" FontSize="11.5" Foreground="{ThemeResource SidebarTextMutedBrush}" Text="· By ERIS - Linh Kiện PC Giá Sỉ" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ===== RIGHT: CLEAN SIGN-IN FORM (Scrollable on small screens) ===== -->
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid Padding="24,24,24,24" MinHeight="480">
+                <Border
+                    Style="{StaticResource CardStyle}"
+                    MaxWidth="420"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Center"
+                    Padding="24,22,24,22">
+                <StackPanel Spacing="{StaticResource Spacing16}">
+                    <!-- Heading -->
+                    <StackPanel Spacing="{StaticResource Spacing4}">
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Spacing8}" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource Heading2TextStyle}" Text="Đăng nhập kỹ thuật viên" />
+                        </StackPanel>
+                        <TextBlock
+                            Style="{StaticResource BodySmallTextStyle}"
+                            Text="Nhập tài khoản nội bộ để mở khóa toàn quyền PRO." />
+                    </StackPanel>
+
+                    <!-- Validation Error Banner -->
+                    <Border
+                        Background="{ThemeResource ErrorSubtleBrush}"
+                        BorderBrush="{ThemeResource ErrorBrush}"
+                        BorderThickness="1"
+                        CornerRadius="{StaticResource RadiusMedium}"
+                        Padding="12,10"
+                        Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}">
+                        <Grid ColumnSpacing="{StaticResource Spacing8}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon Grid.Column="0" FontFamily="{StaticResource AppIconFontFamily}" Glyph="&#xEA39;" FontSize="14" Foreground="{ThemeResource ErrorBrush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Style="{StaticResource ValidationMessageTextStyle}" FontSize="12.5" Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Form Fields -->
+                    <StackPanel Spacing="{StaticResource Spacing16}">
+                        <StackPanel Spacing="{StaticResource Spacing4}">
+                            <TextBlock Style="{StaticResource LabelTextStyle}" Text="Tên đăng nhập" />
+                            <TextBox
+                                x:Name="UsernameBox"
+                                Style="{StaticResource InputTextBoxStyle}"
+                                PlaceholderText="Nhập tên đăng nhập"
+                                Text="{x:Bind ViewModel.Username, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                KeyDown="OnInputKeyDown" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="{StaticResource Spacing4}">
+                            <TextBlock Style="{StaticResource LabelTextStyle}" Text="Mật khẩu" />
+                            <PasswordBox
+                                x:Name="PasswordInput"
+                                Style="{StaticResource InputPasswordBoxStyle}"
+                                PlaceholderText="Nhập mật khẩu"
+                                Password="{x:Bind ViewModel.Password, Mode=TwoWay}"
+                                KeyDown="OnInputKeyDown" />
+                        </StackPanel>
+
+                        <CheckBox
+                            Style="{StaticResource AppCheckBoxStyle}"
+                            Content="Ghi nhớ phiên đăng nhập trên máy này"
+                            IsChecked="{x:Bind ViewModel.RememberSession, Mode=TwoWay}" />
+                    </StackPanel>
+
+                    <!-- Primary Submit Button -->
+                    <Button
+                        x:Name="SignInButton"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        HorizontalAlignment="Stretch"
+                        Height="40"
+                        Command="{x:Bind ViewModel.SignInCommand}"
+                        Content="Đăng nhập" />
+                </StackPanel>
+            </Border>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

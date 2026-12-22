@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="LinhKienPCGiaSi.WindowsInstaller.App.Views.UtilitiesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:LinhKienPCGiaSi.WindowsInstaller.App.Controls"
+    xmlns:vm="using:LinhKienPCGiaSi.WindowsInstaller.App.ViewModels">
+    <controls:PageContentLayout
+        Description="Các tiện ích kỹ thuật nhanh: kiểm tra &amp; tắt BitLocker, tắt Windows Update (giữ Microsoft Store hoạt động) và tắt/bật Windows Defender.">
+        <controls:PageContentLayout.HeaderActions>
+            <Button
+                Style="{StaticResource SecondaryButtonStyle}"
+                IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
+                Command="{x:Bind ViewModel.RefreshAllStatusCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontFamily="{StaticResource AppIconFontFamily}" Glyph="&#xE72C;" FontSize="14" />
+                    <TextBlock Text="Kiểm tra lại trạng thái" />
+                </StackPanel>
+            </Button>
+        </controls:PageContentLayout.HeaderActions>
+
+        <controls:PageContentLayout.MainContent>
+            <StackPanel Spacing="{StaticResource Spacing24}">
+
+                <InfoBar
+                    IsOpen="{x:Bind ViewModel.IsNotificationOpen, Mode=TwoWay}"
+                    Severity="{x:Bind ViewModel.NotificationSeverity, Mode=OneWay}"
+                    Title="{x:Bind ViewModel.NotificationTitle, Mode=OneWay}"
+                    Message="{x:Bind ViewModel.NotificationMessage, Mode=OneWay}"
+                    IsClosable="True" />
+
+                <ProgressBar
+                    Style="{StaticResource AppProgressBarStyle}"
+                    IsIndeterminate="True"
+                    Visibility="{x:Bind ViewModel.ProgressVisibility, Mode=OneWay}" />
+
+                <!-- 1. BitLocker Checker & Disabler -->
+                <ContentControl
+                    HorizontalContentAlignment="Stretch"
+                    IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
+                    IsHitTestVisible="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
+                    Opacity="{x:Bind ViewModel.BusyDimOpacity, Mode=OneWay}">
+                <Border Style="{StaticResource CardStyle}" Padding="24">
+                    <StackPanel Spacing="{StaticResource Spacing16}">
+                        <StackPanel Spacing="2">
+                            <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Kiểm tra &amp; Tắt BitLocker" />
+                            <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind ViewModel.BitLockerSummaryText, Mode=OneWay}" />
+                        </StackPanel>
+
+                        <ListView ItemsSource="{x:Bind ViewModel.Drives}" SelectionMode="None">
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="vm:BitLockerDriveItem">
+                                    <Border
+                                        Background="{ThemeResource SurfaceSecondaryBrush}"
+                                        BorderBrush="{ThemeResource BorderSubtleBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="{StaticResource RadiusMedium}"
+                                        Margin="0,4"
+                                        Padding="14,10">
+                                        <Grid ColumnSpacing="12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <FontIcon Grid.Column="0" FontFamily="{StaticResource AppIconFontFamily}" Glyph="&#xEDA2;" FontSize="16" Foreground="{ThemeResource BrandPrimaryBrush}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Style="{StaticResource BodyTextStyle}" FontWeight="SemiBold" VerticalAlignment="Center" Text="{x:Bind DisplayTitle}" />
+
+                                            <ContentControl Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource BadgeWarningStyle}" Visibility="{x:Bind EncryptedVisibility, Mode=OneWay}" Content="BitLocker: Đang bật" />
+                                            <ContentControl Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource BadgeSuccessStyle}" Visibility="{x:Bind CleanVisibility, Mode=OneWay}" Content="BitLocker: Đã tắt" />
+
+                                            <Button
+                                                Grid.Column="3"
+                                                Style="{StaticResource DangerButtonStyle}"
+                                                MinHeight="32"
+                                                Padding="12,4"
+                                                Visibility="{x:Bind EncryptedVisibility, Mode=OneWay}"
+                                                Click="OnDisableBitLockerClick"
+                                                Content="Tắt BitLocker" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                    </StackPanel>
+                </Border>
+                </ContentControl>
+
+                <!-- 2. Windows Update (Keep Microsoft Store Working) -->
+                <ContentControl
+                    HorizontalContentAlignment="Stretch"
+                    IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
+                    IsHitTestVisible="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
+                    Opacity="{x:Bind ViewModel.BusyDimOpacity, Mode=OneWay}">
+                <Border Style="{StaticResource CardStyle}" Padding="24">
+                    <StackPanel Spacing="{StaticResource Spacing16}">
+                        <Grid ColumnSpacing="{StaticResource Spacing16}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Tắt Windows Update (Vẫn dùng được Microsoft Store)" />
+                                    <ContentControl Style="{StaticResource BadgeSuccessStyle}" Visibility="{x:Bind ViewModel.UpdatePausedVisibility, Mode=OneWay}" Content="Đang Tắt Update" />
+                                    <ContentControl Style="{StaticResource BadgeInfoStyle}" Visibility="{x:Bind ViewModel.UpdateActiveVisibility, Mode=OneWay}" Content="Đang Bật Update" />
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource BodySmallTextStyle}" Text="{x:Bind ViewModel.WindowsUpdateStatusText, Mode=OneWay}" />
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Giữ dịch vụ wuauserv ở chế độ Manual để Microsoft Store tải app bình thường, đồng thời tạm hoãn Update đến 2099 &amp; chặn tự tải bản cập nhật Windows." TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Button
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    IsEnabled="{x:Bind ViewModel.CanDisableWindowsUpdate, Mode=OneWay}"
+                                    Command="{x:Bind ViewModel.DisableWindowsUpdateKeepStoreCommand}"
+                                    Content="Tắt Update (Giữ Store)" />
+                                <Button
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    IsEnabled="{x:Bind ViewModel.CanEnableWindowsUpdate, Mode=OneWay}"
+                                    Command="{x:Bind ViewModel.EnableWindowsUpdateCommand}"
+                                    Content="Bật lại Update" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+                </ContentControl>
+
+                <!-- 3. Windows Defender -->
+                <ContentControl
+                    HorizontalContentAlignment="Stretch"
+                    IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
+                    IsHitTestVisible="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
+                    Opacity="{x:Bind ViewModel.BusyDimOpacity, Mode=OneWay}">
+                <Border Style="{StaticResource CardStyle}" Padding="24">
+                    <StackPanel Spacing="{StaticResource Spacing16}">
+                        <!-- Step 1: Tamper Protection Gate -->
+                        <Border
+                            Background="{ThemeResource SurfaceSecondaryBrush}"
+                            BorderBrush="{ThemeResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="{StaticResource RadiusMedium}"
+                            Padding="16,12">
+                            <Grid ColumnSpacing="{StaticResource Spacing16}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Spacing="4">
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <TextBlock Style="{StaticResource LabelTextStyle}" Text="Bước 1: Kiểm tra Tamper Protection (bắt buộc tắt trước)" />
+                                        <ContentControl Style="{StaticResource BadgeWarningStyle}" Visibility="{x:Bind ViewModel.TamperOnVisibility, Mode=OneWay}" Content="Đang Bật (Đang khóa Bước 2)" />
+                                        <ContentControl Style="{StaticResource BadgeSuccessStyle}" Visibility="{x:Bind ViewModel.TamperOffVisibility, Mode=OneWay}" Content="Đã Tắt (Sẵn sàng)" />
+                                    </StackPanel>
+                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind ViewModel.TamperStatusText, Mode=OneWay}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <Button
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{x:Bind ViewModel.OpenTamperProtectionSettingsCommand}"
+                                        Content="Mở cài đặt Tamper Protection" />
+                                    <Button
+                                        Style="{StaticResource SubtleButtonStyle}"
+                                        Command="{x:Bind ViewModel.RecheckTamperProtectionCommand}"
+                                        Content="Kiểm tra lại" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Step 2: Disable / Enable Defender -->
+                        <Grid ColumnSpacing="{StaticResource Spacing16}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Bước 2: Tắt / Bật Windows Defender" />
+                                    <ContentControl Style="{StaticResource BadgeSuccessStyle}" Visibility="{x:Bind ViewModel.DefenderDisabledVisibility, Mode=OneWay}" Content="Đã Tắt" />
+                                    <ContentControl Style="{StaticResource BadgeInfoStyle}" Visibility="{x:Bind ViewModel.DefenderActiveVisibility, Mode=OneWay}" Content="Đang Bật" />
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource BodySmallTextStyle}" Text="{x:Bind ViewModel.DefenderStatusText, Mode=OneWay}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Button
+                                    Style="{StaticResource DangerButtonStyle}"
+                                    IsEnabled="{x:Bind ViewModel.CanDisableDefender, Mode=OneWay}"
+                                    Command="{x:Bind ViewModel.DisableDefenderCommand}"
+                                    Content="Tắt Defender" />
+                                <Button
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    IsEnabled="{x:Bind ViewModel.CanEnableDefender, Mode=OneWay}"
+                                    Command="{x:Bind ViewModel.EnableDefenderCommand}"
+                                    Content="Bật lại Defender" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+                </ContentControl>
+
+            </StackPanel>
+        </controls:PageContentLayout.MainContent>
+    </controls:PageContentLayout>
+</Page>

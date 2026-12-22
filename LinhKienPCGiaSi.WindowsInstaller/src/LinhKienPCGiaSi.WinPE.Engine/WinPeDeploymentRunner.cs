@@ -1,0 +1,726 @@
+using System.Diagnostics;
+using LinhKienPCGiaSi.WindowsInstaller.Core.Enums;
+using LinhKienPCGiaSi.WindowsInstaller.Core.Interfaces;
+using LinhKienPCGiaSi.WindowsInstaller.Core.Models;
+using LinhKienPCGiaSi.WindowsInstaller.Core.Services;
+using Microsoft.Win32;
+
+namespace LinhKienPCGiaSi.WinPE.Engine;
+
+/// <summary>
+/// Standalone WinPE deployment orchestrator:
+/// 1. Loads Intel RST/VMD &amp; AMD RAID drivers via drvload.
+/// 2. Matches the exact target disk &amp; partitions using invariant hardware fingerprints.
+/// 3. Runs DiskPart to cleanly recreate EFI/MSR/Windows partitions while preserving Data.
+/// 4. Applies the Windows image via DISM, injects storage drivers into the new OS, writes BCDboot, and reboots.
+/// </summary>
+public sealed class WinPeDeploymentRunner(
+    IDeploymentPlanService planService,
+    IHardwareService hardwareService)
+{
+    public static bool IsRunningInWinPe()
+    {
+        try
+        {
+            using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\MiniNT");
+            return key is not null;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public async Task<int> RunAsync(string planFilePath, bool execute, CancellationToken cancellationToken = default)
+    {
+        Console.WriteLine("=================================================================");
+        Console.WriteLine("  Linh Kien PC Gia Si - WinPE Deployment Engine");
+        Console.WriteLine("=================================================================");
+
+        var plan = await planService.LoadPlanAsync(planFilePath, cancellationToken);
+        if (plan is null)
+        {
+            Console.Error.WriteLine($"[ERROR] Khong tim thay hoac khong doc duoc tep kich ban: {planFilePath}");
+            return 1;
+        }
+
+        if (execute && !IsRunningInWinPe())
+        {
+            Console.Error.WriteLine("[BLOCKED] Tu choi thuc thi --execute ben ngoai moi truong WinPE (thieu MiniNT). Hay dung --dry-run de kiem tra.");
+            return 2;
+        }
+
+        var planDir = Path.GetDirectoryName(Path.GetFullPath(planFilePath)) ?? AppContext.BaseDirectory;
+        var driverDir = Path.Combine(planDir, plan.Drivers.RelativeDriverFolder);
+
+        Console.WriteLine($"[1/6] Nap driver o cung (Intel VMD/RST, AMD RAID) tu: {driverDir}");
+        if (execute)
+        {
+            await LoadWinPeDriversAsync(driverDir, cancellationToken);
+        }
+        else
+        {
+            var infCount = Directory.Exists(driverDir)
+                ? Directory.GetFiles(driverDir, "*.inf", SearchOption.AllDirectories).Length
+                : 0;
+            Console.WriteLine($"      (Dry-Run) Tim thay {infCount} tep .inf de drvload.");
+        }
+
+        Console.WriteLine($"[2/6] Quet & doi chieu dau van tay o cung dich: {plan.TargetDisk.Model} ({plan.TargetDisk.UniqueId ?? plan.TargetDisk.SerialNumber})");
+        var liveDisks = await hardwareService.GetPhysicalDisksAsync(cancellationToken);
+        var matchedDisk = DiskFingerprintMatcher.MatchTargetDisk(plan.TargetDisk, liveDisks);
+        if (matchedDisk is null)
+        {
+            Console.Error.WriteLine($"[ERROR] Khong khop duoc chinh xac o cung dich theo GUID/Serial (tim thay {liveDisks.Count} o cung).");
+            Console.Error.WriteLine($"        Muc tieu: Model='{plan.TargetDisk.Model}', UniqueId='{plan.TargetDisk.UniqueId}', Serial='{plan.TargetDisk.SerialNumber}', Size={plan.TargetDisk.SizeBytes}");
+            foreach (var d in liveDisks)
+            {
+                Console.Error.WriteLine($"        Live Disk {d.Number}: Model='{d.Model}', UniqueId='{d.UniqueId}', Serial='{d.SerialNumber}', Size={d.SizeBytes}, Parts={d.Partitions.Count}");
+            }
+
+            Console.Error.WriteLine("        Dung lai de bao toan du lieu!");
+            return 3;
+        }
+
+        Console.WriteLine($"      -> Khop thanh cong Disk {matchedDisk.Number} (Hint cu: Disk {plan.TargetDisk.HintDiskNumber})");
+
+        var livePartitionsToWipe = new List<PartitionInfo>();
+        if (!plan.CleanEntireDisk)
+        {
+            foreach (var action in plan.Partitions.Where(p => p.Wipe))
+            {
+                var matchedPart = DiskFingerprintMatcher.MatchPartition(action, matchedDisk.Partitions);
+                if (matchedPart is null)
+                {
+                    Console.Error.WriteLine($"[ERROR] Khong khop duoc phan vung can xoa tai Offset {action.OffsetBytes}. Dung an toan!");
+                    return 4;
+                }
+
+                livePartitionsToWipe.Add(matchedPart);
+            }
+        }
+
+        Console.WriteLine("[3/6] Sinh kich ban DiskPart...");
+        var diskPartScript = DiskPartScriptBuilder.Build(
+            matchedDisk.Number,
+            plan.HostFirmware,
+            plan.CleanEntireDisk,
+            livePartitionsToWipe);
+
+        if (!execute)
+        {
+            Console.WriteLine("--- DISKPART SCRIPT (DRY-RUN) ---");
+            Console.WriteLine(diskPartScript);
+            Console.WriteLine("--- END DRY-RUN ---");
+            return 0;
+        }
+
+        if (await WaitForEscAbortAsync(10, matchedDisk.Number, matchedDisk.Model, cancellationToken))
+        {
+            Console.WriteLine();
+            Console.WriteLine("[CANCELLED] Da huy cai dat theo yeu cau. Dang don dep Staging & BCD tam...");
+            await CleanupAfterAbortAsync(plan, cancellationToken);
+            Console.WriteLine("            Hoan tat don dep! Dang khoi dong lai vao Windows cu...");
+            await RunToolAsync("wpeutil.exe", ["reboot"], cancellationToken);
+            return 0;
+        }
+
+        var scriptPath = Path.Combine(Path.GetTempPath(), $"lkpcgs-dp-{Guid.NewGuid():N}.txt");
+        await File.WriteAllTextAsync(scriptPath, diskPartScript, cancellationToken);
+        try
+        {
+            if (await RunToolAsync("diskpart.exe", ["/s", scriptPath], cancellationToken) != 0)
+            {
+                return 5;
+            }
+        }
+        finally
+        {
+            if (File.Exists(scriptPath))
+            {
+                File.Delete(scriptPath);
+            }
+        }
+
+        Console.WriteLine("[4/6] Tim & bung anh Windows qua DISM...");
+        var wimOrEsd = await ResolveInstallImageAsync(plan.ImageSource.OriginalImagePath, cancellationToken);
+        if (wimOrEsd is null)
+        {
+            Console.Error.WriteLine("[ERROR] Khong tim thay install.wim / install.esd.");
+            return 6;
+        }
+
+        var targetRoot = $"{DiskPartScriptBuilder.WindowsPartitionLetter}:\\";
+        var systemRoot = $"{DiskPartScriptBuilder.SystemPartitionLetter}:\\";
+
+        var applyCode = await RunToolAsync(
+            "dism.exe",
+            [
+                "/Apply-Image",
+                $"/ImageFile:{wimOrEsd}",
+                $"/Index:{plan.ImageSource.EditionIndex}",
+                $"/ApplyDir:{targetRoot}",
+            ],
+            cancellationToken);
+        if (applyCode != 0)
+        {
+            return 7;
+        }
+
+        Console.WriteLine("[5/6] Cay driver Intel VMD/RST, AMD RAID & phuc hoi driver da sao luu vao Windows moi...");
+        if (Directory.Exists(driverDir) && Directory.GetFiles(driverDir, "*.inf", SearchOption.AllDirectories).Length > 0)
+        {
+            await RunToolAsync(
+                "dism.exe",
+                [
+                    $"/Image:{targetRoot}",
+                    "/Add-Driver",
+                    $"/Driver:{driverDir}",
+                    "/Recurse",
+                ],
+                cancellationToken);
+        }
+
+        if (plan.BackupAllDrivers)
+        {
+            var fullBackupDir = ResolveDirectoryAcrossMountedDrives(Path.Combine(plan.Staging.StagedDirectoryName, "DriversBackup"));
+            if (fullBackupDir is not null
+                && Directory.GetFiles(fullBackupDir, "*.inf", SearchOption.AllDirectories).Length > 0)
+            {
+                Console.WriteLine($"      -> Dang phuc hoi toan bo driver may cu tu: {fullBackupDir}");
+                await RunToolAsync(
+                    "dism.exe",
+                    [
+                        $"/Image:{targetRoot}",
+                        "/Add-Driver",
+                        $"/Driver:{fullBackupDir}",
+                        "/Recurse",
+                    ],
+                    cancellationToken);
+            }
+        }
+
+        Console.WriteLine("[6/6] Nap Boot Configuration (bcdboot)...");
+        var firmwareArg = plan.HostFirmware == FirmwareType.Bios ? "BIOS" : "UEFI";
+        var bcdCode = await RunToolAsync(
+            "bcdboot.exe",
+            [
+                Path.Combine(targetRoot, "Windows"),
+                "/s",
+                systemRoot.TrimEnd('\\'),
+                "/f",
+                firmwareArg,
+            ],
+            cancellationToken);
+
+        if (bcdCode != 0)
+        {
+            return 8;
+        }
+
+        if (plan.UnattendOobe is { Enabled: true })
+        {
+            var pantherDir = Path.Combine(targetRoot, "Windows", "Panther");
+            Directory.CreateDirectory(pantherDir);
+            var unattendXml = UnattendXmlBuilder.Build(plan.UnattendOobe.Username, plan.UnattendOobe.AutoLogonOnce);
+            await File.WriteAllTextAsync(Path.Combine(pantherDir, "unattend.xml"), unattendXml, cancellationToken);
+            Console.WriteLine($"      -> Da ghi unattend.xml (User: {plan.UnattendOobe.Username}, AutoLogon: {plan.UnattendOobe.AutoLogonOnce})");
+        }
+
+        WritePostInstallScripts(
+            targetRoot,
+            plan.Staging.StagedDirectoryName,
+            plan.Staging.RequiresShrinkCleanup,
+            plan.PostInstallWingetIds,
+            plan.Office,
+            plan.ApplyTechnicianTweaks,
+            plan.RemoveBloatware);
+
+        Console.WriteLine("[DONE] Trien khai Windows hoan tat! Dang khoi dong lai vao Windows moi...");
+        await RunToolAsync("wpeutil.exe", ["reboot"], cancellationToken);
+        return 0;
+    }
+
+    private static void WritePostInstallScripts(
+        string windowsRoot,
+        string stagingDirName,
+        bool requiresShrinkCleanup,
+        IReadOnlyList<string>? wingetIds,
+        OfficeInstallPlan? office,
+        bool applyTechnicianTweaks,
+        bool removeBloatware)
+    {
+        var scriptsDir = Path.Combine(windowsRoot, "Windows", "Setup", "Scripts");
+        Directory.CreateDirectory(scriptsDir);
+
+        // Clean Taskbar pin layout (Explorer, Edge, Chrome only — removes Store, Copilot, Outlook).
+        var defaultShellDir = Path.Combine(windowsRoot, "Users", "Default", "AppData", "Local", "Microsoft", "Windows", "Shell");
+        Directory.CreateDirectory(defaultShellDir);
+        var layoutXml =
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n" +
+            "<LayoutModificationTemplate\r\n" +
+            "    xmlns=\"http://schemas.microsoft.com/Start/2014/LayoutModification\"\r\n" +
+            "    xmlns:defaultlayout=\"http://schemas.microsoft.com/Start/2014/FullDefaultLayout\"\r\n" +
+            "    xmlns:start=\"http://schemas.microsoft.com/Start/2014/StartLayout\"\r\n" +
+            "    xmlns:taskbar=\"http://schemas.microsoft.com/Start/2014/TaskbarLayout\"\r\n" +
+            "    Version=\"1\">\r\n" +
+            "  <CustomTaskbarLayoutCollection PinListPlacement=\"Replace\">\r\n" +
+            "    <defaultlayout:TaskbarLayout>\r\n" +
+            "      <taskbar:TaskbarPinList>\r\n" +
+            "        <taskbar:DesktopApp DesktopApplicationID=\"Microsoft.Windows.Explorer\" />\r\n" +
+            "        <taskbar:DesktopApp DesktopApplicationID=\"MSEdge\" />\r\n" +
+            "        <taskbar:DesktopApp DesktopApplicationLinkPath=\"%ALLUSERSPROFILE%\\Microsoft\\Windows\\Start Menu\\Programs\\Google Chrome.lnk\" />\r\n" +
+            "      </taskbar:TaskbarPinList>\r\n" +
+            "    </defaultlayout:TaskbarLayout>\r\n" +
+            "  </CustomTaskbarLayoutCollection>\r\n" +
+            "</LayoutModificationTemplate>\r\n";
+        File.WriteAllText(Path.Combine(defaultShellDir, "LayoutModification.xml"), layoutXml);
+
+        var hasApps = wingetIds is { Count: > 0 };
+        var hasOffice = office is { Enabled: true };
+        var needsFirstLogonScript = applyTechnicianTweaks || removeBloatware || hasApps || hasOffice;
+
+        var excludeOneDriveAfterOffice = false;
+        if (hasOffice)
+        {
+            var channel = office!.ProductId switch
+            {
+                "ProPlus2024Volume" => "PerpetualVL2024",
+                "ProPlus2019Volume" => "PerpetualVL2019",
+                "O365ProPlusRetail" or "ProPlusRetail" => "Current",
+                _ => "PerpetualVL2021",
+            };
+            var excludedList = office.ExcludedAppIds.ToList();
+            excludeOneDriveAfterOffice = excludedList.Any(x => string.Equals(x, "OneDrive", StringComparison.OrdinalIgnoreCase));
+            if (excludeOneDriveAfterOffice && !excludedList.Any(x => string.Equals(x, "Groove", StringComparison.OrdinalIgnoreCase)))
+            {
+                excludedList.Add("Groove");
+            }
+
+            var excludes = string.Join(
+                "\r\n",
+                excludedList.Select(id => $"      <ExcludeApp ID=\"{id}\" />"));
+            var xml =
+                "<Configuration>\r\n" +
+                $"  <Add OfficeClientEdition=\"64\" Channel=\"{channel}\">\r\n" +
+                $"    <Product ID=\"{office.ProductId}\">\r\n" +
+                "      <Language ID=\"en-us\" />\r\n" +
+                (string.IsNullOrEmpty(excludes) ? string.Empty : excludes + "\r\n") +
+                "    </Product>\r\n" +
+                "  </Add>\r\n" +
+                "  <Display Level=\"Full\" AcceptEULA=\"TRUE\" />\r\n" +
+                "</Configuration>\r\n";
+            File.WriteAllText(Path.Combine(scriptsDir, "OfficeConfig.xml"), xml);
+        }
+
+        if (needsFirstLogonScript)
+        {
+            var tweaksBlock = applyTechnicianTweaks
+                ? WindowsTweaksBuilder.BuildPowerShellBlock() + "\r\n"
+                : string.Empty;
+            var debloatBlock = removeBloatware
+                ? WindowsDebloatCatalog.BuildDebloatPowerShellBlock() + "\r\n"
+                : string.Empty;
+
+            var idsArray = hasApps
+                ? string.Join(", ", wingetIds!.Select(id => $"'{id.Replace("'", "''")}'"))
+                : string.Empty;
+            var onlineWaitBlock = (hasApps || hasOffice)
+                ? "for ($i = 0; $i -lt 30; $i++) {\r\n" +
+                  "    if (Test-Connection -ComputerName '8.8.8.8' -Count 1 -Quiet -ErrorAction SilentlyContinue) { break }\r\n" +
+                  "    Start-Sleep -Seconds 2\r\n" +
+                  "}\r\n"
+                : string.Empty;
+
+            var wingetSetupBlock = (hasApps || hasOffice)
+                ? "function Resolve-WingetExe {\r\n" +
+                  "    $cmd = Get-Command winget.exe -ErrorAction SilentlyContinue\r\n" +
+                  "    if ($cmd) { return $cmd.Source }\r\n" +
+                  "    $alias = Join-Path $env:LOCALAPPDATA 'Microsoft\\WindowsApps\\winget.exe'\r\n" +
+                  "    if (Test-Path $alias) { return $alias }\r\n" +
+                  "    $pkg = Get-ChildItem 'C:\\Program Files\\WindowsApps\\Microsoft.DesktopAppInstaller_*\\winget.exe' -ErrorAction SilentlyContinue | Select-Object -First 1\r\n" +
+                  "    if ($pkg) { return $pkg.FullName }\r\n" +
+                  "    return $null\r\n" +
+                  "}\r\n" +
+                  "$wingetExe = Resolve-WingetExe\r\n" +
+                  "if (-not $wingetExe) {\r\n" +
+                  "    Write-Host '-> Dang dang ky / tai winget (App Installer)...' -ForegroundColor Yellow\r\n" +
+                  "    try { Add-AppxPackage -RegisterByFamilyName -MainPackage 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe' -ErrorAction SilentlyContinue } catch {}\r\n" +
+                  "    Start-Sleep -Seconds 3\r\n" +
+                  "    $wingetExe = Resolve-WingetExe\r\n" +
+                  "}\r\n" +
+                  "if (-not $wingetExe) {\r\n" +
+                  "    try {\r\n" +
+                  "        $dl = Join-Path $env:TEMP 'winget.msixbundle'\r\n" +
+                  "        Invoke-WebRequest -Uri 'https://aka.ms/getwinget' -OutFile $dl -UseBasicParsing -ErrorAction Stop\r\n" +
+                  "        Add-AppxPackage -Path $dl -ErrorAction Stop\r\n" +
+                  "        Remove-Item $dl -Force -ErrorAction SilentlyContinue\r\n" +
+                  "        $wingetExe = Resolve-WingetExe\r\n" +
+                  "    } catch {\r\n" +
+                  "        Write-Host \"[CANH BAO] Khong cai duoc winget: $($_.Exception.Message)\" -ForegroundColor Red\r\n" +
+                  "    }\r\n" +
+                  "}\r\n" +
+                  "if ($wingetExe) {\r\n" +
+                  "    & $wingetExe source update --disable-interactivity 2>$null | Out-Null\r\n" +
+                  "}\r\n"
+                : string.Empty;
+
+            var postOfficeOneDriveCleanup = excludeOneDriveAfterOffice
+                ? "    Stop-Process -Name 'OneDrive' -Force -ErrorAction SilentlyContinue\r\n" +
+                  "    @(\"$env:SystemRoot\\System32\\OneDriveSetup.exe\", \"$env:SystemRoot\\SysWOW64\\OneDriveSetup.exe\") | ForEach-Object { if (Test-Path $_) { Start-Process -FilePath $_ -ArgumentList '/uninstall' -Wait -NoNewWindow -ErrorAction SilentlyContinue } }\r\n" +
+                  "    Get-AppxPackage -AllUsers -Name '*OneDriveSync*' -ErrorAction SilentlyContinue | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue\r\n"
+                : string.Empty;
+
+            var officeBlock = hasOffice
+                ? "if ($wingetExe) {\r\n" +
+                  "    Write-Host '-> Dang tai & cai dat Microsoft Office (tuy chon)...' -ForegroundColor Yellow\r\n" +
+                  "    $odtDir = Join-Path $env:TEMP 'LKPCGS-ODT'\r\n" +
+                  "    New-Item -ItemType Directory -Path $odtDir -Force | Out-Null\r\n" +
+                  "    & $wingetExe install --id Microsoft.OfficeDeploymentTool --exact --silent --location $odtDir --accept-package-agreements --accept-source-agreements\r\n" +
+                  "    $odtSetup = Get-ChildItem -Path $odtDir, 'C:\\Program Files*' -Filter 'setup.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1\r\n" +
+                  "    if ($odtSetup) { Write-Host '-> Dang chay Microsoft Office Setup (vui long doi 5-15 phut)...' -ForegroundColor Cyan; Start-Process -FilePath $odtSetup.FullName -ArgumentList '/configure C:\\Windows\\Setup\\Scripts\\OfficeConfig.xml' -Wait -NoNewWindow }\r\n" +
+                  postOfficeOneDriveCleanup +
+                  "    Remove-Item -Path 'C:\\Windows\\Setup\\Scripts\\OfficeConfig.xml' -Force -ErrorAction SilentlyContinue\r\n" +
+                  "}\r\n"
+                : string.Empty;
+
+            var appScriptPath = Path.Combine(scriptsDir, "InstallBasicApps.ps1");
+            var appScript =
+                "$ErrorActionPreference = 'Continue'\r\n" +
+                "$hasPostError = $false\r\n" +
+                "try { Start-Transcript -Path 'C:\\Windows\\Temp\\LKPCGS-PostInstall.log' -Force | Out-Null } catch {}\r\n" +
+                tweaksBlock +
+                debloatBlock +
+                onlineWaitBlock +
+                wingetSetupBlock +
+                (hasApps
+                    ? $"$apps = @({idsArray})\r\n" +
+                      "function Configure-ImeApp($AppName, $TargetDir, $ExePattern, $PackageId) {\r\n" +
+                      "    New-Item -ItemType Directory -Path $TargetDir -Force | Out-Null\r\n" +
+                      "    $pkgRoot = Join-Path $env:LOCALAPPDATA 'Microsoft\\WinGet\\Packages'\r\n" +
+                      "    $found = Get-ChildItem -Path $TargetDir, $pkgRoot, 'C:\\Program Files*' -Filter $ExePattern -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1\r\n" +
+                      "    if ($found) {\r\n" +
+                      "        if (-not $found.DirectoryName.StartsWith($TargetDir, [System.StringComparison]::OrdinalIgnoreCase)) {\r\n" +
+                      "            Copy-Item -Path (Join-Path $found.DirectoryName '*') -Destination $TargetDir -Recurse -Force -ErrorAction SilentlyContinue\r\n" +
+                      "        }\r\n" +
+                      "        $exePath = Join-Path $TargetDir $found.Name\r\n" +
+                      "        if (Test-Path $exePath) {\r\n" +
+                      "            $compatKey = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\AppCompatFlags\\Layers'\r\n" +
+                      "            if (-not (Test-Path $compatKey)) { New-Item -Path $compatKey -Force | Out-Null }\r\n" +
+                      "            New-ItemProperty -Path $compatKey -Name $exePath -Value '~ RUNASADMIN' -PropertyType String -Force | Out-Null\r\n" +
+                      "            schtasks.exe /Create /TN \"LKPCGS_$AppName\" /TR \"\\\"$exePath\\\"\" /SC ONLOGON /RL HIGHEST /F | Out-Null\r\n" +
+                      "            try {\r\n" +
+                      "                $ws = New-Object -ComObject WScript.Shell\r\n" +
+                      "                $lnk = $ws.CreateShortcut(\"C:\\Users\\Public\\Desktop\\$AppName.lnk\")\r\n" +
+                      "                $lnk.TargetPath = $exePath\r\n" +
+                      "                $lnk.WorkingDirectory = $TargetDir\r\n" +
+                      "                $lnk.Save()\r\n" +
+                      "            } catch {}\r\n" +
+                      "            Start-Process -FilePath $exePath -WorkingDirectory $TargetDir -ErrorAction SilentlyContinue\r\n" +
+                      "            Write-Host \"   -> Da cau hinh $AppName tai $exePath (Admin + Tu khoi dong)\" -ForegroundColor Green\r\n" +
+                      "        }\r\n" +
+                      "    }\r\n" +
+                      "}\r\n" +
+                      "if (-not $wingetExe) {\r\n" +
+                      "    Write-Host '[LOI] May chua co winget de cai ung dung. Kiem tra ket noi mang hoac Windows Store.' -ForegroundColor Red\r\n" +
+                      "    $hasPostError = $true\r\n" +
+                      "} else {\r\n" +
+                      "    $viLocaleApps = @('VNGCorp.Zalo', 'DucFabulous.UltraViewer', 'TeamViewer.TeamViewer')\r\n" +
+                      "    foreach ($id in $apps) {\r\n" +
+                      "        Write-Host \"-> Dang cai dat: $id\" -ForegroundColor Yellow\r\n" +
+                      "        if ($id -eq 'UniKey.UniKey') {\r\n" +
+                      "            New-Item -ItemType Directory -Path 'C:\\BoGoTiengViet\\UniKey' -Force | Out-Null\r\n" +
+                      "            & $wingetExe install --id $id --exact --silent --location 'C:\\BoGoTiengViet\\UniKey' --accept-package-agreements --accept-source-agreements\r\n" +
+                      "            if ($LASTEXITCODE -ne 0) { & $wingetExe install --id $id --exact --silent --accept-package-agreements --accept-source-agreements }\r\n" +
+                      "            if ($LASTEXITCODE -eq 0) { Configure-ImeApp 'UniKey' 'C:\\BoGoTiengViet\\UniKey' 'UniKey*.exe' $id } else { $hasPostError = $true }\r\n" +
+                      "        } elseif ($id -eq 'lamquangminh.EVKey') {\r\n" +
+                      "            New-Item -ItemType Directory -Path 'C:\\BoGoTiengViet\\EVKey' -Force | Out-Null\r\n" +
+                      "            & $wingetExe install --id $id --exact --silent --location 'C:\\BoGoTiengViet\\EVKey' --accept-package-agreements --accept-source-agreements\r\n" +
+                      "            if ($LASTEXITCODE -ne 0) { & $wingetExe install --id $id --exact --silent --accept-package-agreements --accept-source-agreements }\r\n" +
+                      "            if ($LASTEXITCODE -eq 0) { Configure-ImeApp 'EVKey' 'C:\\BoGoTiengViet\\EVKey' 'EVKey*.exe' $id } else { $hasPostError = $true }\r\n" +
+                      "        } elseif ($viLocaleApps -contains $id) {\r\n" +
+                      "            & $wingetExe install --id $id --exact --silent --locale vi-VN --accept-package-agreements --accept-source-agreements\r\n" +
+                      "            if ($LASTEXITCODE -ne 0) {\r\n" +
+                      "                & $wingetExe install --id $id --exact --silent --accept-package-agreements --accept-source-agreements\r\n" +
+                      "            }\r\n" +
+                      "            if ($LASTEXITCODE -ne 0) { Write-Host \"   [CANH BAO] Cai $id tra ve ma $LASTEXITCODE\" -ForegroundColor DarkYellow; $hasPostError = $true }\r\n" +
+                      "        } else {\r\n" +
+                      "            & $wingetExe install --id $id --exact --silent --accept-package-agreements --accept-source-agreements\r\n" +
+                      "            if ($LASTEXITCODE -ne 0) { Write-Host \"   [CANH BAO] Cai $id tra ve ma $LASTEXITCODE\" -ForegroundColor DarkYellow; $hasPostError = $true }\r\n" +
+                      "        }\r\n" +
+                      "        if ($id -eq 'Google.Chrome') {\r\n" +
+                      "            $chromePol = 'HKLM:\\SOFTWARE\\Policies\\Google\\Chrome'\r\n" +
+                      "            if (-not (Test-Path $chromePol)) { New-Item -Path $chromePol -Force | Out-Null }\r\n" +
+                      "            New-ItemProperty -Path $chromePol -Name 'ApplicationLocaleValue' -Value 'vi' -PropertyType String -Force | Out-Null\r\n" +
+                      "        }\r\n" +
+                      "    }\r\n" +
+                      "}\r\n"
+                    : string.Empty) +
+                officeBlock +
+                (applyTechnicianTweaks
+                    ? "if (Test-Path 'C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\Google Chrome.lnk') {\r\n" +
+                      "    Remove-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Taskband' -Name 'Favorites','FavoritesResolve' -Force -ErrorAction SilentlyContinue\r\n" +
+                      "    Stop-Process -Name 'explorer' -Force -ErrorAction SilentlyContinue\r\n" +
+                      "}\r\n" +
+                      "Write-Host '-> Dang kich hoat .NET Framework 3.5 (chay nen)...' -ForegroundColor Yellow\r\n" +
+                      "Start-Process -FilePath 'DISM.exe' -ArgumentList '/Online /Enable-Feature /FeatureName:NetFx3 /All /NoRestart /Quiet /LogPath:C:\\Windows\\Temp\\LKPCGS-NetFx3.log' -WindowStyle Hidden -ErrorAction SilentlyContinue\r\n"
+                    : string.Empty) +
+                "try { Stop-Transcript | Out-Null } catch {}\r\n" +
+                "Write-Host 'Hoan tat thiet lap Windows!' -ForegroundColor Green\r\n" +
+                "if ($hasPostError) { Read-Host 'Co canh bao/loi khi cai ung dung (xem C:\\Windows\\Temp\\LKPCGS-PostInstall.log). Nhan Enter de dong' }\r\n" +
+                "Remove-Item -Path $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue\r\n";
+            File.WriteAllText(appScriptPath, appScript);
+        }
+
+        var cmdPath = Path.Combine(scriptsDir, "SetupComplete.cmd");
+        var psCleanup = requiresShrinkCleanup
+            ? "Get-Volume | Where-Object { $_.FileSystemLabel -eq 'LKPCGS-STAGE' } | ForEach-Object { Get-Partition -DriveLetter $_.DriveLetter | Remove-Partition -Confirm:$false }; $os = Get-Partition -DriveLetter C; $max = (Get-PartitionSupportedSize -DiskNumber $os.DiskNumber -PartitionNumber $os.PartitionNumber).SizeMax; Resize-Partition -DiskNumber $os.DiskNumber -PartitionNumber $os.PartitionNumber -Size $max"
+            : $"Get-PSDrive -PSProvider FileSystem | ForEach-Object {{ $p = Join-Path $_.Root '{stagingDirName}'; if (Test-Path $p) {{ Remove-Item $p -Recurse -Force -ErrorAction SilentlyContinue }} }}";
+
+        var runOnceLine = needsFirstLogonScript
+            ? "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\" /v \"LKPCGS_InstallBasicApps\" /t REG_SZ /d \"powershell -NoProfile -ExecutionPolicy Bypass -File C:\\Windows\\Setup\\Scripts\\InstallBasicApps.ps1\" /f >nul 2>&1\r\n"
+            : string.Empty;
+
+        var script =
+            "@echo off\r\n" +
+            $"powershell -NoProfile -Command \"{psCleanup}\" >nul 2>&1\r\n" +
+            runOnceLine +
+            "del /f /q \"%~f0\" >nul 2>&1\r\n";
+        File.WriteAllText(cmdPath, script);
+    }
+
+    private static async Task CleanupAfterAbortAsync(DeploymentPlan plan, CancellationToken cancellationToken)
+    {
+        if (plan.Staging.BcdEntryGuid is { } bcdGuid)
+        {
+            await RunToolAsync("bcdedit.exe", ["/delete", $"{{{bcdGuid:D}}}", "/f"], cancellationToken);
+        }
+
+        if (plan.Staging.RequiresShrinkCleanup)
+        {
+            var stageVol = DriveInfo.GetDrives().FirstOrDefault(d =>
+            {
+                try { return d.IsReady && string.Equals(d.VolumeLabel, "LKPCGS-STAGE", StringComparison.OrdinalIgnoreCase); }
+                catch { return false; }
+            });
+
+            if (stageVol is not null)
+            {
+                var dpScript = $"select volume {stageVol.Name[0]}\r\ndelete partition override\r\nexit\r\n";
+                var dpPath = Path.Combine(Path.GetTempPath(), $"lkpcgs-abort-{Guid.NewGuid():N}.txt");
+                await File.WriteAllTextAsync(dpPath, dpScript, cancellationToken);
+                try
+                {
+                    await RunToolAsync("diskpart.exe", ["/s", dpPath], cancellationToken);
+                }
+                finally
+                {
+                    if (File.Exists(dpPath))
+                    {
+                        File.Delete(dpPath);
+                    }
+                }
+            }
+        }
+        else
+        {
+            var stagingDir = ResolveDirectoryAcrossMountedDrives(plan.Staging.StagedDirectoryName);
+            if (stagingDir is not null)
+            {
+                try
+                {
+                    Directory.Delete(stagingDir, recursive: true);
+                }
+                catch
+                {
+                    // Best-effort cleanup of staging directory.
+                }
+            }
+        }
+    }
+
+    private static async Task<bool> WaitForEscAbortAsync(
+        int seconds,
+        int diskNumber,
+        string diskModel,
+        CancellationToken cancellationToken)
+    {
+        Console.WriteLine();
+        Console.WriteLine("=================================================================");
+        Console.WriteLine($"  CHUAN BI XOA PHAN VUNG TREN DISK {diskNumber} ({diskModel})");
+        Console.WriteLine($"  Bam phim [ESC] trong {seconds} giay de HUY va quay lai Windows cu...");
+        Console.WriteLine("=================================================================");
+
+        for (var remaining = seconds; remaining > 0; remaining--)
+        {
+            Console.Write($"\r  Tu dong tien hanh sau {remaining:00} giay... (Bam ESC de huy)   ");
+            for (var tick = 0; tick < 10; tick++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    if (!Console.IsInputRedirected && Console.KeyAvailable)
+                    {
+                        var key = Console.ReadKey(intercept: true);
+                        if (key.Key == ConsoleKey.Escape)
+                        {
+                            return true;
+                        }
+                    }
+                }
+                catch
+                {
+                    // Console input unavailable.
+                }
+
+                await Task.Delay(100, cancellationToken);
+            }
+        }
+
+        Console.WriteLine("\r  Het thoi gian cho — bat dau trien khai Windows...              ");
+        return false;
+    }
+
+    private static async Task LoadWinPeDriversAsync(string driverDir, CancellationToken cancellationToken)
+    {
+        if (!Directory.Exists(driverDir))
+        {
+            return;
+        }
+
+        foreach (var inf in Directory.GetFiles(driverDir, "*.inf", SearchOption.AllDirectories))
+        {
+            await RunToolAsync("drvload.exe", [inf], cancellationToken);
+        }
+    }
+
+    private static async Task<string?> ResolveInstallImageAsync(string sourcePath, CancellationToken cancellationToken)
+    {
+        var resolvedPath = ResolveAcrossMountedDrives(sourcePath);
+        if (resolvedPath is null)
+        {
+            return null;
+        }
+
+        if (resolvedPath.EndsWith(".wim", StringComparison.OrdinalIgnoreCase)
+            || resolvedPath.EndsWith(".esd", StringComparison.OrdinalIgnoreCase))
+        {
+            return resolvedPath;
+        }
+
+        if (!resolvedPath.EndsWith(".iso", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var beforeDrives = DriveInfo.GetDrives().Select(d => d.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var escaped = resolvedPath.Replace("'", "''");
+        await RunToolAsync(
+            "powershell.exe",
+            ["-NoProfile", "-Command", $"Mount-DiskImage -ImagePath '{escaped}' | Out-Null"],
+            cancellationToken);
+
+        var mounted = DriveInfo.GetDrives().FirstOrDefault(d => !beforeDrives.Contains(d.Name));
+        if (mounted is null)
+        {
+            return null;
+        }
+
+        var wim = Path.Combine(mounted.Name, "sources", "install.wim");
+        if (File.Exists(wim))
+        {
+            return wim;
+        }
+
+        var esd = Path.Combine(mounted.Name, "sources", "install.esd");
+        return File.Exists(esd) ? esd : null;
+    }
+
+    private static string? ResolveAcrossMountedDrives(string originalPath)
+    {
+        if (File.Exists(originalPath))
+        {
+            return originalPath;
+        }
+
+        // In WinPE, drive letters (e.g. D: -> E:) can shift; locate the exact relative path across all fixed drives.
+        var root = Path.GetPathRoot(originalPath);
+        if (string.IsNullOrWhiteSpace(root))
+        {
+            return null;
+        }
+
+        var relative = Path.GetRelativePath(root, originalPath);
+        foreach (var drive in DriveInfo.GetDrives())
+        {
+            try
+            {
+                if (!drive.IsReady || drive.DriveType == DriveType.CDRom)
+                {
+                    continue;
+                }
+
+                var candidate = Path.Combine(drive.Name, relative);
+                if (File.Exists(candidate))
+                {
+                    return candidate;
+                }
+            }
+            catch
+            {
+                // Ignore unready drives.
+            }
+        }
+
+        return null;
+    }
+
+    private static string? ResolveDirectoryAcrossMountedDrives(string relativeSubFolder)
+    {
+        foreach (var drive in DriveInfo.GetDrives())
+        {
+            try
+            {
+                if (!drive.IsReady || drive.DriveType == DriveType.CDRom)
+                {
+                    continue;
+                }
+
+                var candidate = Path.Combine(drive.Name, relativeSubFolder);
+                if (Directory.Exists(candidate))
+                {
+                    return candidate;
+                }
+            }
+            catch
+            {
+                // Ignore unready drives.
+            }
+        }
+
+        return null;
+    }
+
+    private static async Task<int> RunToolAsync(string fileName, IReadOnlyList<string> args, CancellationToken cancellationToken)
+    {
+        var psi = new ProcessStartInfo
+        {
+            FileName = fileName,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        foreach (var arg in args)
+        {
+            psi.ArgumentList.Add(arg);
+        }
+
+        using var proc = Process.Start(psi);
+        if (proc is null)
+        {
+            return -1;
+        }
+
+        await proc.WaitForExitAsync(cancellationToken);
+        return proc.ExitCode;
+    }
+}

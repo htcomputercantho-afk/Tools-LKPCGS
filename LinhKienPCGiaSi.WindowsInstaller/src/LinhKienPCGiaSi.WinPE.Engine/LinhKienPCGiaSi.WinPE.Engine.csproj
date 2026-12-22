@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>LinhKienPCGiaSi.WinPE.Engine</RootNamespace>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PlatformTarget>x64</PlatformTarget>
+    <SelfContained>true</SelfContained>
+    <SatelliteResourceLanguages>en-US;vi-VN</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\LinhKienPCGiaSi.WindowsInstaller.Core\LinhKienPCGiaSi.WindowsInstaller.Core.csproj" />
+    <ProjectReference Include="..\LinhKienPCGiaSi.WindowsInstaller.Infrastructure\LinhKienPCGiaSi.WindowsInstaller.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
