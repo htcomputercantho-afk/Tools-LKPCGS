@@ -184,32 +184,118 @@ public sealed class GitHubAppUpdateService : IAppUpdateService
         }
 
         var pid = Environment.ProcessId;
-        var cmdPath = Path.Combine(tempDir, "apply-update.cmd");
-        var cmdContent = $"""
-@echo off
-setlocal
-:waitloop
-tasklist /FI "PID eq {pid}" 2>NUL | find /I "{pid}" >NUL
-if "%ERRORLEVEL%"=="0" (
-    timeout /t 1 /nobreak >NUL
-    goto waitloop
-)
-copy /Y "{downloadedExe}" "{currentExe}" >NUL
-if errorlevel 1 (
-    start "" "{downloadedExe}"
-    exit /b 0
-)
-start "" "{currentExe}"
-rmdir /s /q "{tempDir}" >NUL 2>&1
+        var psPath = Path.Combine(tempDir, "apply-update.ps1");
+        var safeDownloaded = downloadedExe.Replace("'", "''");
+        var safeCurrent = currentExe.Replace("'", "''");
+        var safeTempDir = tempDir.Replace("'", "''");
+        var safeVersion = update.LatestVersion.Replace("'", "''");
+
+        var psContent = $$"""
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+
+[System.Windows.Forms.Application]::EnableVisualStyles()
+
+$form = New-Object System.Windows.Forms.Form
+$form.FormBorderStyle = 'None'
+$form.StartPosition = 'CenterScreen'
+$form.Size = New-Object System.Drawing.Size(440, 170)
+$form.BackColor = [System.Drawing.Color]::White
+$form.TopMost = $true
+$form.ShowInTaskbar = $true
+$form.Text = 'Tools LKPCGS - Dang cap nhat'
+
+$border = New-Object System.Windows.Forms.Panel
+$border.Dock = 'Fill'
+$border.Padding = New-Object System.Windows.Forms.Padding(20)
+$border.BackColor = [System.Drawing.Color]::FromArgb(248, 250, 252)
+$form.Controls.Add($border)
+
+$accent = New-Object System.Windows.Forms.Panel
+$accent.Dock = 'Top'
+$accent.Height = 4
+$accent.BackColor = [System.Drawing.Color]::FromArgb(37, 99, 235)
+$form.Controls.Add($accent)
+
+$title = New-Object System.Windows.Forms.Label
+$title.Text = 'Tools LKPCGS • Đang cập nhật v{{safeVersion}}'
+$title.Font = New-Object System.Drawing.Font('Segoe UI', 12, [System.Drawing.FontStyle]::Bold)
+$title.ForeColor = [System.Drawing.Color]::FromArgb(15, 23, 42)
+$title.Location = New-Object System.Drawing.Point(22, 22)
+$title.Size = New-Object System.Drawing.Size(396, 28)
+$border.Controls.Add($title)
+
+$desc = New-Object System.Windows.Forms.Label
+$desc.Text = "Đang hoàn tất thay thế tệp và tự khởi động lại phần mềm...`nVui lòng đợi trong giây lát."
+$desc.Font = New-Object System.Drawing.Font('Segoe UI', 9.5)
+$desc.ForeColor = [System.Drawing.Color]::FromArgb(71, 85, 105)
+$desc.Location = New-Object System.Drawing.Point(22, 56)
+$desc.Size = New-Object System.Drawing.Size(396, 42)
+$border.Controls.Add($desc)
+
+$bar = New-Object System.Windows.Forms.ProgressBar
+$bar.Style = 'Marquee'
+$bar.MarqueeAnimationSpeed = 25
+$bar.Location = New-Object System.Drawing.Point(22, 112)
+$bar.Size = New-Object System.Drawing.Size(396, 16)
+$border.Controls.Add($bar)
+
+$targetPid = {{pid}}
+$downloaded = '{{safeDownloaded}}'
+$current = '{{safeCurrent}}'
+$tempRoot = '{{safeTempDir}}'
+$stage = 0
+$ticks = 0
+
+$timer = New-Object System.Windows.Forms.Timer
+$timer.Interval = 300
+$timer.Add_Tick({
+    $script:ticks++
+    if ($script:stage -eq 0) {
+        $p = Get-Process -Id $targetPid -ErrorAction SilentlyContinue
+        if (-not $p -or $script:ticks -gt 30) {
+            $script:stage = 1
+            $launchedPath = $current
+            $copied = $false
+            for ($i = 0; $i -lt 6; $i++) {
+                try {
+                    Copy-Item -Path $downloaded -Destination $current -Force -ErrorAction Stop
+                    $copied = $true
+                    break
+                } catch {
+                    Start-Sleep -Milliseconds 350
+                }
+            }
+            if (-not $copied) {
+                $launchedPath = $downloaded
+            }
+            Start-Process -FilePath $launchedPath
+            $desc.Text = "Đã cập nhật xong! Đang mở lại Tools LKPCGS v{{safeVersion}}..."
+            $script:ticks = 0
+        }
+    } elseif ($script:stage -eq 1) {
+        if ($script:ticks -ge 8) {
+            $timer.Stop()
+            $form.Close()
+            if (Test-Path $tempRoot) {
+                Start-Process -FilePath 'cmd.exe' -ArgumentList "/c timeout /t 2 /nobreak >nul & rmdir /s /q `"$tempRoot`"" -WindowStyle Hidden
+            }
+        }
+    }
+})
+
+$form.Add_Shown({ $timer.Start() })
+[void][System.Windows.Forms.Application]::Run($form)
 """;
-        await File.WriteAllTextAsync(cmdPath, cmdContent, Encoding.ASCII, cancellationToken);
+
+        await File.WriteAllTextAsync(psPath, psContent, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true), cancellationToken);
 
         _logger.LogInformation("Đang khởi chạy trình cập nhật lên phiên bản {Version}...", update.LatestVersion);
 
         Process.Start(new ProcessStartInfo
         {
-            FileName = "cmd.exe",
-            Arguments = $"/c \"{cmdPath}\"",
+            FileName = "powershell.exe",
+            Arguments = $"-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File \"{psPath}\"",
             UseShellExecute = false,
             CreateNoWindow = true,
         });

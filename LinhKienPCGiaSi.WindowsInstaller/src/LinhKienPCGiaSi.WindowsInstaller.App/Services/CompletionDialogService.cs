@@ -383,7 +383,9 @@ public sealed class CompletionDialogService : ICompletionNotificationService
                     mainWindow.DispatcherQueue.TryEnqueue(() =>
                     {
                         progressBar.Value = pct;
-                        statusLabel.Text = $"Đang tải bản v{update.LatestVersion}: {pct:0}%";
+                        statusLabel.Text = pct >= 99.5
+                            ? "Tải xong! Đang chuyển sang bước cài đặt & tự khởi động lại..."
+                            : $"Đang tải bản v{update.LatestVersion}: {pct:0}%";
                     }));
 
                 await updateService.DownloadAndApplyUpdateAsync(update, progress);

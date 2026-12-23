@@ -2,6 +2,9 @@
 
 Tất cả các thay đổi nổi bật của **Tools LKPCGS (Linh Kiện PC Giá Sỉ Windows Installer)** được ghi nhận tại đây.
 
+## [0.1.4] - 2026-12-23
+- Them cua so bao doi va thanh tien trinh trong luc thay the tep va tu khoi dong lai sau khi cap nhat online.
+
 ## [0.1.3] - 2026-12-23
 - Bo sung buoc build va nhung LinhKienPCGiaSi.WinPE.Engine.exe vao ban phat hanh tren GitHub Actions (khac phuc loi thieu WinPE Engine khi cai Windows).
 
