@@ -2,6 +2,10 @@
 
 Tất cả các thay đổi nổi bật của **Tools LKPCGS (Linh Kiện PC Giá Sỉ Windows Installer)** được ghi nhận tại đây.
 
+## [0.1.5] - 2026-12-23
+- Bo sung day du 10 tep dich vu (.exe) cua bo driver Intel RST/VMD vao kho Git (.gitignore) de khac phuc loi dism.exe ExitCode=2 khi tich hop driver vao WinPE.
+- Dong bo dung luong ban build tren GitHub Actions giong 100% ban build local (~134 MB).
+
 ## [0.1.4] - 2026-12-23
 - Them cua so bao doi va thanh tien trinh trong luc thay the tep va tu khoi dong lai sau khi cap nhat online.
 

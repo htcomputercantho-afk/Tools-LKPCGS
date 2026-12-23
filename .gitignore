@@ -18,8 +18,13 @@ TestResults/
 *.vhd
 *.vhdx
 *.exe
+!LinhKienPCGiaSi.WindowsInstaller/src/LinhKienPCGiaSi.WindowsInstaller.App/Drivers/**/*.exe
 !LinhKienPCGiaSi.WindowsInstaller/**/*.ico
 !LinhKienPCGiaSi.WindowsInstaller/**/*.png
+
+# Python cache
+__pycache__/
+*.pyc
 
 # Logs & temp
 *.log
