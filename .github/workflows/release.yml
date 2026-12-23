@@ -42,6 +42,21 @@ jobs:
       - name: Run unit tests (Release)
         run: dotnet test "LinhKienPCGiaSi.WindowsInstaller/LinhKienPCGiaSi.WindowsInstaller.sln" -c Release -nologo
 
+      - name: Publish WinPE Engine
+        run: >
+          dotnet publish
+          "LinhKienPCGiaSi.WindowsInstaller/src/LinhKienPCGiaSi.WinPE.Engine/LinhKienPCGiaSi.WinPE.Engine.csproj"
+          -c Release
+          -r win-x64
+          --self-contained true
+          -p:Version=${{ steps.ver.outputs.app_version }}
+          -p:PublishSingleFile=true
+          -p:EnableCompressionInSingleFile=true
+          -p:DebugType=None
+          -p:DebugSymbols=false
+          -o "LinhKienPCGiaSi.WindowsInstaller/src/LinhKienPCGiaSi.WindowsInstaller.App/WinPEEngine"
+          -nologo
+
       - name: Publish Single-File executable
         run: >
           dotnet publish
