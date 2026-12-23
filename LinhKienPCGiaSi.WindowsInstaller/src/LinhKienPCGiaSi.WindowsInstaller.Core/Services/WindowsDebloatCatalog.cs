@@ -41,6 +41,7 @@ public static class WindowsDebloatCatalog
         new("Microsoft.People", "People (Danh bạ)", "Chạy nền & Tin tức", true),
         new("Microsoft.Todos", "Microsoft To Do", "Chạy nền & Tin tức", true),
         new("Microsoft.PowerAutomateDesktop", "Power Automate Desktop", "Chạy nền & Tin tức", true),
+        new("MicrosoftCorporationII.MicrosoftFamily", "Microsoft Family Safety", "Chạy nền & Tin tức", true),
 
         // App Microsoft ép chạy nền / ghim rác
         new("Microsoft.MicrosoftOfficeHub", "Microsoft 365 Copilot (OfficeHub)", "App Microsoft ép nền", true),

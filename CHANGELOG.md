@@ -2,6 +2,11 @@
 
 Tất cả các thay đổi nổi bật của **Tools LKPCGS (Linh Kiện PC Giá Sỉ Windows Installer)** được ghi nhận tại đây.
 
+## [0.1.7] - 2026-12-23
+- Sửa lỗi quyền UnauthorizedAccessException trên khóa TaskbarDa (Windows 11) khi chạy tinh chỉnh sau cài Windows.
+- Bổ sung gỡ bỏ app rác Microsoft Family Safety vào danh sách Debloat.
+- Khắc phục triệt để 3 mục tinh chỉnh: bỏ tích Animate windows when minimizing and maximizing, bật đúng Preview pane trong File Explorer và sửa lỗi khung dưới Control Panel bị phóng to.
+
 ## [0.1.6] - 2026-12-23
 - Nâng cấp bộ tải cập nhật Online sang 4 luồng song song (HTTP Range) giúp tải nhanh hơn và không bị treo giữa chừng.
 - Tự động phát hiện nghẽn mạng sau 15 giây để nối lại đúng vị trí đang tải, không cần tải lại từ đầu.

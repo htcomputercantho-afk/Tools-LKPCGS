@@ -10,18 +10,20 @@ public static class WindowsTweaksBuilder
         Write-Host '=== Linh Kien PC Gia Si: Dang ap dung bo tinh chinh Windows chuan ky thuat ===' -ForegroundColor Cyan
 
         function Set-RegValue($Path, $Name, $Value, $Type = 'DWord') {
-            if (-not (Test-Path $Path)) { New-Item -Path $Path -Force | Out-Null }
-            New-ItemProperty -Path $Path -Name $Name -Value $Value -PropertyType $Type -Force | Out-Null
+            try {
+                if (-not (Test-Path $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
+                New-ItemProperty -Path $Path -Name $Name -Value $Value -PropertyType $Type -Force -ErrorAction Stop | Out-Null
+            } catch {}
         }
 
         # 0. Ensure Windows Update internet access is unlocked (in case OOBE blocked it temporarily)
         Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate' -Name 'DoNotConnectToWindowsUpdateInternetLocations' -Force -ErrorAction SilentlyContinue
 
-        # 1. Taskbar: Search icon only, Touch keyboard Always, Hide Task View & Widgets
+        # 1. Taskbar: Search icon only, Touch keyboard Always, Hide Task View & Widgets (via Policy to avoid Win11 UCPD lock on TaskbarDa)
         Set-RegValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' 'SearchboxTaskbarMode' 1
         Set-RegValue 'HKCU:\Software\Microsoft\TabletTip\1.7' 'TipbandDesiredVisibility' 1
         Set-RegValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'ShowTaskViewButton' 0
-        Set-RegValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'TaskbarDa' 0
+        Set-RegValue 'HKLM:\SOFTWARE\Policies\Microsoft\Dsh' 'AllowNewsAndInterests' 0
 
         # 2. Colors: Custom (Windows Dark, App Light) + Blue Accent (#0063B1) on Start/Taskbar & Title bars
         Set-RegValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' 'SystemUsesLightTheme' 0
@@ -44,13 +46,11 @@ public static class WindowsTweaksBuilder
         # 4. Start Menu: Disable recommendations
         Set-RegValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'Start_IrisRecommendations' 0
 
-        # 5. File Explorer: Show extensions, Open to This PC, Enable Preview pane (and disable Details pane)
+        # 5. File Explorer: Show extensions, Open to This PC, Enable Preview pane (and disable Details pane without touching Control Panel Sizer)
         Set-RegValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'HideFileExt' 0
         Set-RegValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'LaunchTo' 1
         Set-RegValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'ShowPreviewHandlers' 1
-        $sizerPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Modules\GlobalSettings\Sizer'
-        Set-RegValue $sizerPath 'DetailsContainerSizer' ([byte[]](0x38,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00)) 'Binary'
-        Set-RegValue $sizerPath 'PreviewPaneSizer' ([byte[]](0xC8,0x00,0x00,0x00,0x01,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x01,0x00,0x00)) 'Binary'
+        Set-RegValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Modules\GlobalSettings\DetailsContainer' 'DetailsContainer' ([byte[]](0x02,0x00,0x00,0x00,0x01,0x00,0x00,0x00)) 'Binary'
 
         # 6. Developer Mode = On
         Set-RegValue 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock' 'AllowDevelopmentWithoutDevLicense' 1
@@ -79,7 +79,11 @@ public static class WindowsTweaksBuilder
         Set-RegValue 'HKCU:\Software\Microsoft\Windows\DWM' 'AlwaysHibernateThumbnails' 0
         Set-RegValue 'HKCU:\Software\Microsoft\Windows\DWM' 'EnableAeroPeek' 1
         try {
-            Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class LkpcgsSpi { [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, uint b, IntPtr c, uint d); }' -ErrorAction SilentlyContinue
+            Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; [StructLayout(LayoutKind.Sequential)] public struct LkpcgsAnimInfo { public uint cbSize; public int iMinAnimate; } public static class LkpcgsSpi { [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, uint b, IntPtr c, uint d); [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")] public static extern bool SetAnim(uint a, uint b, ref LkpcgsAnimInfo c, uint d); }' -ErrorAction SilentlyContinue
+            $anim = New-Object LkpcgsAnimInfo
+            $anim.cbSize = 8
+            $anim.iMinAnimate = 0
+            [LkpcgsSpi]::SetAnim(0x0049, 8, [ref]$anim, 3) | Out-Null # Animate windows when minimizing and maximizing = Off
             [LkpcgsSpi]::SystemParametersInfo(0x1003, 0, [IntPtr]0, 3) | Out-Null # MenuAnimation = Off
             [LkpcgsSpi]::SystemParametersInfo(0x1005, 0, [IntPtr]1, 3) | Out-Null # ComboBoxAnimation = On
             [LkpcgsSpi]::SystemParametersInfo(0x1007, 0, [IntPtr]1, 3) | Out-Null # ListBoxSmoothScrolling = On
