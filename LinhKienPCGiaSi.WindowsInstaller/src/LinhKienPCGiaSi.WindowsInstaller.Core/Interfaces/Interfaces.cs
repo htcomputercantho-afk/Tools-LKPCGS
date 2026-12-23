@@ -213,6 +213,6 @@ public interface IAppUpdateService
 
     Task DownloadAndApplyUpdateAsync(
         AppUpdateInfo update,
-        IProgress<double>? progress = null,
+        IProgress<AppUpdateDownloadProgress>? progress = null,
         CancellationToken cancellationToken = default);
 }

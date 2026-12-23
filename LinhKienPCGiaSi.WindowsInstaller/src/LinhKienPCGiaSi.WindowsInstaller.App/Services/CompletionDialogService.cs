@@ -361,6 +361,16 @@ public sealed class CompletionDialogService : ICompletionNotificationService
         };
 
         var isUpdating = false;
+        CancellationTokenSource? downloadCts = null;
+
+        dialog.SecondaryButtonClick += (_, args) =>
+        {
+            if (isUpdating && downloadCts is not null)
+            {
+                downloadCts.Cancel();
+            }
+        };
+
         dialog.PrimaryButtonClick += async (_, args) =>
         {
             if (isUpdating)
@@ -371,33 +381,60 @@ public sealed class CompletionDialogService : ICompletionNotificationService
 
             args.Cancel = true;
             isUpdating = true;
+            downloadCts = new CancellationTokenSource();
             dialog.IsPrimaryButtonEnabled = false;
-            dialog.IsSecondaryButtonEnabled = false;
+            dialog.SecondaryButtonText = "Hủy tải";
+            dialog.IsSecondaryButtonEnabled = true;
             progressBar.Visibility = Visibility.Visible;
+            progressBar.Value = 0;
             statusLabel.Visibility = Visibility.Visible;
-            statusLabel.Text = $"Đang tải bản v{update.LatestVersion}...";
+            statusLabel.Foreground = blueBrush;
+            statusLabel.Text = $"Đang kết nối & tải bản v{update.LatestVersion}...";
 
             try
             {
-                var progress = new Progress<double>(pct =>
+                var progress = new Progress<AppUpdateDownloadProgress>(p =>
                     mainWindow.DispatcherQueue.TryEnqueue(() =>
                     {
-                        progressBar.Value = pct;
-                        statusLabel.Text = pct >= 99.5
-                            ? "Tải xong! Đang chuyển sang bước cài đặt & tự khởi động lại..."
-                            : $"Đang tải bản v{update.LatestVersion}: {pct:0}%";
+                        progressBar.Value = p.Percent;
+                        if (!string.IsNullOrWhiteSpace(p.StatusMessage))
+                        {
+                            statusLabel.Text = p.StatusMessage;
+                            return;
+                        }
+
+                        var recvMb = p.BytesReceived / (1024d * 1024d);
+                        var totalMb = p.TotalBytes > 0 ? p.TotalBytes / (1024d * 1024d) : 0d;
+                        var speedMb = p.BytesPerSecond / (1024d * 1024d);
+                        statusLabel.Text = totalMb > 0
+                            ? $"Đang tải v{update.LatestVersion}: {p.Percent:0}% ({recvMb:F1} / {totalMb:F1} MB · {speedMb:F1} MB/s)"
+                            : $"Đang tải v{update.LatestVersion}: {recvMb:F1} MB ({speedMb:F1} MB/s)";
                     }));
 
-                await updateService.DownloadAndApplyUpdateAsync(update, progress);
+                var token = downloadCts.Token;
+                await Task.Run(() => updateService.DownloadAndApplyUpdateAsync(update, progress, token), token);
+            }
+            catch (OperationCanceledException)
+            {
+                isUpdating = false;
+                dialog.IsPrimaryButtonEnabled = true;
+                dialog.SecondaryButtonText = "Để sau";
+                progressBar.Visibility = Visibility.Collapsed;
+                statusLabel.Text = "Đã hủy tải bản cập nhật.";
             }
             catch (Exception ex)
             {
                 isUpdating = false;
                 dialog.IsPrimaryButtonEnabled = true;
-                dialog.IsSecondaryButtonEnabled = true;
+                dialog.SecondaryButtonText = "Để sau";
                 progressBar.Visibility = Visibility.Collapsed;
                 statusLabel.Text = $"Lỗi cập nhật: {ex.Message}";
                 statusLabel.Foreground = new SolidColorBrush(Color.FromArgb(255, 220, 38, 38));
+            }
+            finally
+            {
+                downloadCts?.Dispose();
+                downloadCts = null;
             }
         };
 

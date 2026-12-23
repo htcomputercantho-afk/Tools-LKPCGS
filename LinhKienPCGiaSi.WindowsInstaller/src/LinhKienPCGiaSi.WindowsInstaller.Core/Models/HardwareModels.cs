@@ -156,3 +156,11 @@ public sealed record AppUpdateInfo(
     DateTimeOffset? PublishedAt,
     string ReleasePageUrl);
 
+/// <summary>Live progress snapshot while downloading a self-update package.</summary>
+public sealed record AppUpdateDownloadProgress(
+    double Percent,
+    long BytesReceived,
+    long TotalBytes,
+    double BytesPerSecond,
+    string? StatusMessage = null);
+

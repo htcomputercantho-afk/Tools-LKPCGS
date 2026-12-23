@@ -440,11 +440,11 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         try
         {
-            var progress = new Progress<double>(pct =>
+            var progress = new Progress<AppUpdateDownloadProgress>(p =>
                 _dispatcher.Post(() =>
                 {
-                    UpdateDownloadPercent = pct;
-                    UpdateStatusText = $"Đang tải bản v{_pendingUpdate.LatestVersion}: {pct:0}%";
+                    UpdateDownloadPercent = p.Percent;
+                    UpdateStatusText = $"Đang tải bản v{_pendingUpdate.LatestVersion}: {p.Percent:0}%";
                 }));
 
             await _updateService.DownloadAndApplyUpdateAsync(_pendingUpdate, progress);

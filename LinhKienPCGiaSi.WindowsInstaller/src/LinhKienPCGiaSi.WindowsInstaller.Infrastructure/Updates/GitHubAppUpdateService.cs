@@ -138,7 +138,7 @@ public sealed class GitHubAppUpdateService : IAppUpdateService
 
     public async Task DownloadAndApplyUpdateAsync(
         AppUpdateInfo update,
-        IProgress<double>? progress = null,
+        IProgress<AppUpdateDownloadProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(update.DownloadUrl))
@@ -156,26 +156,23 @@ public sealed class GitHubAppUpdateService : IAppUpdateService
         Directory.CreateDirectory(tempDir);
         var downloadedExe = Path.Combine(tempDir, "Tools-LKPCGS.exe");
 
-        using (var response = await Http.GetAsync(update.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken))
+        try
         {
-            response.EnsureSuccessStatusCode();
-            var totalBytes = response.Content.Headers.ContentLength ?? update.AssetSizeBytes;
-
-            await using var contentStream = await response.Content.ReadAsStreamAsync(cancellationToken);
-            await using var fileStream = new FileStream(downloadedExe, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
-
-            var buffer = new byte[81920];
-            long totalRead = 0;
-            int read;
-            while ((read = await contentStream.ReadAsync(buffer, cancellationToken)) > 0)
+            await DownloadWithResumeAsync(update.DownloadUrl, downloadedExe, update.AssetSizeBytes, progress, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch
+        {
+            try
             {
-                await fileStream.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
-                totalRead += read;
-                if (totalBytes > 0)
-                {
-                    progress?.Report(Math.Clamp((double)totalRead / totalBytes * 100d, 0d, 100d));
-                }
+                Directory.Delete(tempDir, recursive: true);
             }
+            catch
+            {
+                // Ignore cleanup failure.
+            }
+
+            throw;
         }
 
         if (new FileInfo(downloadedExe).Length < 5 * 1024 * 1024)
@@ -343,9 +340,257 @@ $form.Add_Shown({ $timer.Start() })
         return s.Trim('/');
     }
 
+    private static async Task DownloadWithResumeAsync(
+        string url,
+        string destinationPath,
+        long knownSizeBytes,
+        IProgress<AppUpdateDownloadProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        const int readTimeoutMs = 15_000;
+        const int maxRetriesPerSegment = 6;
+        const int segmentCount = 4;
+
+        // Probe final redirected URL, content length & Range support.
+        string effectiveUrl = url;
+        long totalBytes = knownSizeBytes;
+        bool supportsRanges = false;
+
+        try
+        {
+            using var probeReq = new HttpRequestMessage(HttpMethod.Get, url);
+            probeReq.Headers.Range = new RangeHeaderValue(0, 0);
+            using var probeCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            probeCts.CancelAfter(15_000);
+            using var probeResp = await Http.SendAsync(probeReq, HttpCompletionOption.ResponseHeadersRead, probeCts.Token)
+                .ConfigureAwait(false);
+
+            if (probeResp.RequestMessage?.RequestUri is { } finalUri)
+            {
+                effectiveUrl = finalUri.AbsoluteUri;
+            }
+
+            if (probeResp.StatusCode == System.Net.HttpStatusCode.PartialContent &&
+                probeResp.Content.Headers.ContentRange?.Length is long crLen && crLen > 0)
+            {
+                totalBytes = crLen;
+                supportsRanges = true;
+            }
+            else if (probeResp.Content.Headers.ContentLength is long cl && cl > 0)
+            {
+                totalBytes = cl;
+                supportsRanges = probeResp.Headers.AcceptRanges.Contains("bytes");
+            }
+        }
+        catch when (!cancellationToken.IsCancellationRequested)
+        {
+            // Fall back to knownSizeBytes and single resumable stream.
+        }
+
+        var sw = Stopwatch.StartNew();
+        long downloadedTotal = 0;
+        long lastReportTick = 0;
+
+        void ReportProgress(string? hint = null, bool force = false)
+        {
+            if (progress is null)
+            {
+                return;
+            }
+
+            var nowTick = sw.ElapsedMilliseconds;
+            if (!force && nowTick - Interlocked.Read(ref lastReportTick) < 200)
+            {
+                return;
+            }
+
+            Interlocked.Exchange(ref lastReportTick, nowTick);
+            var bytes = Interlocked.Read(ref downloadedTotal);
+            var elapsedSec = Math.Max(0.2, sw.Elapsed.TotalSeconds);
+            var speed = bytes / elapsedSec;
+            var pct = totalBytes > 0 ? Math.Clamp((double)bytes / totalBytes * 100d, 0d, 100d) : 0d;
+            progress.Report(new AppUpdateDownloadProgress(pct, bytes, totalBytes, speed, hint));
+        }
+
+        if (supportsRanges && totalBytes >= 8 * 1024 * 1024)
+        {
+            using var handle = File.OpenHandle(
+                destinationPath,
+                FileMode.Create,
+                FileAccess.Write,
+                FileShare.None,
+                FileOptions.Asynchronous,
+                preallocationSize: totalBytes);
+
+            var chunkSize = totalBytes / segmentCount;
+            var tasks = new Task[segmentCount];
+
+            for (var seg = 0; seg < segmentCount; seg++)
+            {
+                var segStart = seg * chunkSize;
+                var segEnd = seg == segmentCount - 1 ? totalBytes - 1 : ((seg + 1) * chunkSize) - 1;
+                tasks[seg] = DownloadSegmentAsync(
+                    effectiveUrl,
+                    handle,
+                    segStart,
+                    segEnd,
+                    readTimeoutMs,
+                    maxRetriesPerSegment,
+                    bytesAdded =>
+                    {
+                        Interlocked.Add(ref downloadedTotal, bytesAdded);
+                        ReportProgress();
+                    },
+                    hint => ReportProgress(hint, force: true),
+                    cancellationToken);
+            }
+
+            await Task.WhenAll(tasks).ConfigureAwait(false);
+            ReportProgress("Tải hoàn tất! Đang chuẩn bị khởi động lại...", force: true);
+            return;
+        }
+
+        // Fallback: single-stream with automatic Range resume on stall.
+        await using var fs = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None, 262_144, useAsync: true);
+        var buffer = new byte[262_144];
+        var attempt = 0;
+
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, effectiveUrl);
+                if (downloadedTotal > 0)
+                {
+                    req.Headers.Range = new RangeHeaderValue(downloadedTotal, null);
+                }
+
+                using var connectCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                connectCts.CancelAfter(20_000);
+                using var resp = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, connectCts.Token)
+                    .ConfigureAwait(false);
+                resp.EnsureSuccessStatusCode();
+
+                if (downloadedTotal > 0 && resp.StatusCode != System.Net.HttpStatusCode.PartialContent)
+                {
+                    // Server ignored Range header; restart from 0.
+                    fs.SetLength(0);
+                    fs.Position = 0;
+                    downloadedTotal = 0;
+                }
+
+                if (totalBytes <= 0 && resp.Content.Headers.ContentLength is long cl && cl > 0)
+                {
+                    totalBytes = downloadedTotal + cl;
+                }
+
+                await using var stream = await resp.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+                while (true)
+                {
+                    using var readCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                    readCts.CancelAfter(readTimeoutMs);
+                    var read = await stream.ReadAsync(buffer, readCts.Token).ConfigureAwait(false);
+                    if (read == 0)
+                    {
+                        break;
+                    }
+
+                    await fs.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+                    Interlocked.Add(ref downloadedTotal, read);
+                    attempt = 0;
+                    ReportProgress();
+                }
+
+                if (totalBytes <= 0 || downloadedTotal >= totalBytes)
+                {
+                    ReportProgress("Tải hoàn tất! Đang chuẩn bị khởi động lại...", force: true);
+                    return;
+                }
+
+                throw new IOException("Kết nối bị ngắt sớm trước khi tải xong tệp.");
+            }
+            catch (Exception) when (!cancellationToken.IsCancellationRequested && attempt < maxRetriesPerSegment)
+            {
+                attempt++;
+                ReportProgress($"Mạng chậm/tạm dừng, đang tự kết nối lại (lần {attempt}/{maxRetriesPerSegment})...", force: true);
+                await Task.Delay(1000 * attempt, cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private static async Task DownloadSegmentAsync(
+        string url,
+        Microsoft.Win32.SafeHandles.SafeFileHandle fileHandle,
+        long start,
+        long end,
+        int readTimeoutMs,
+        int maxRetries,
+        Action<int> onBytesRead,
+        Action<string> onRetryHint,
+        CancellationToken cancellationToken)
+    {
+        var currentOffset = start;
+        var buffer = new byte[131_072];
+        var attempt = 0;
+
+        while (currentOffset <= end)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, url);
+                req.Headers.Range = new RangeHeaderValue(currentOffset, end);
+
+                using var connectCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                connectCts.CancelAfter(20_000);
+                using var resp = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, connectCts.Token)
+                    .ConfigureAwait(false);
+                resp.EnsureSuccessStatusCode();
+
+                await using var stream = await resp.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+                while (currentOffset <= end)
+                {
+                    using var readCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                    readCts.CancelAfter(readTimeoutMs);
+                    var read = await stream.ReadAsync(buffer, readCts.Token).ConfigureAwait(false);
+                    if (read == 0)
+                    {
+                        break;
+                    }
+
+                    var toWrite = (int)Math.Min(read, end - currentOffset + 1);
+                    await RandomAccess.WriteAsync(fileHandle, buffer.AsMemory(0, toWrite), currentOffset, cancellationToken)
+                        .ConfigureAwait(false);
+                    currentOffset += toWrite;
+                    attempt = 0;
+                    onBytesRead(toWrite);
+                }
+
+                if (currentOffset <= end)
+                {
+                    throw new IOException("Luồng tải bị ngắt trước khi hoàn tất phân đoạn.");
+                }
+            }
+            catch (Exception) when (!cancellationToken.IsCancellationRequested && attempt < maxRetries)
+            {
+                attempt++;
+                onRetryHint($"Kết nối tạm chậm, đang tự động nối lại luồng tải ({attempt}/{maxRetries})...");
+                await Task.Delay(800 * attempt, cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
     private static HttpClient CreateHttpClient()
     {
-        var client = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+        var handler = new SocketsHttpHandler
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            ConnectTimeout = TimeSpan.FromSeconds(15),
+            AutomaticDecompression = System.Net.DecompressionMethods.None,
+            MaxConnectionsPerServer = 8,
+        };
+        var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
         client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Tools-LKPCGS-Updater", "1.0"));
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         return client;

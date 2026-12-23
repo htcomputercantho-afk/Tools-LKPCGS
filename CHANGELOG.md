@@ -2,6 +2,11 @@
 
 Tất cả các thay đổi nổi bật của **Tools LKPCGS (Linh Kiện PC Giá Sỉ Windows Installer)** được ghi nhận tại đây.
 
+## [0.1.6] - 2026-12-23
+- Nâng cấp bộ tải cập nhật Online sang 4 luồng song song (HTTP Range) giúp tải nhanh hơn và không bị treo giữa chừng.
+- Tự động phát hiện nghẽn mạng sau 15 giây để nối lại đúng vị trí đang tải, không cần tải lại từ đầu.
+- Hiển thị dung lượng đã tải (MB/MB), tốc độ tải trực tiếp (MB/s) và cho phép bấm Hủy tải bất cứ lúc nào.
+
 ## [0.1.5] - 2026-12-23
 - Bo sung day du 10 tep dich vu (.exe) cua bo driver Intel RST/VMD vao kho Git (.gitignore) de khac phuc loi dism.exe ExitCode=2 khi tich hop driver vao WinPE.
 - Dong bo dung luong ban build tren GitHub Actions giong 100% ban build local (~134 MB).
