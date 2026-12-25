@@ -2,6 +2,12 @@
 
 Tất cả các thay đổi nổi bật của **Tools LKPCGS (Linh Kiện PC Giá Sỉ Windows Installer)** được ghi nhận tại đây.
 
+## [0.1.8] - 2026-12-26
+- Thêm chốt chặn an toàn & chú thích lý do không cho bật Làm sạch toàn bộ ổ đĩa khi bộ cài tạm buộc phải nằm trên chính ổ đĩa đích.
+- Tự động kiểm tra kết nối WiFi/Internet sau khi cài Windows mới; tạm dừng mở bảng chọn WiFi chờ kết nối mạng hoặc cài driver WiFi rồi mới cài app & Office.
+- Bổ sung mục bật .NET Framework 3.5 (tự kiểm tra trạng thái Đã bật sẵn) và 4 gói thư viện hệ thống (VC++ 2015-2022 x64/x86, .NET Desktop Runtime 8, DirectX) vào Cài ứng dụng cơ bản.
+- Thiết lập mặc định Icon Desktop cỡ nhỏ (Small icons - 32px) trong bộ tinh chỉnh sau cài Windows.
+
 ## [0.1.7] - 2026-12-23
 - Sửa lỗi quyền UnauthorizedAccessException trên khóa TaskbarDa (Windows 11) khi chạy tinh chỉnh sau cài Windows.
 - Bổ sung gỡ bỏ app rác Microsoft Family Safety vào danh sách Debloat.

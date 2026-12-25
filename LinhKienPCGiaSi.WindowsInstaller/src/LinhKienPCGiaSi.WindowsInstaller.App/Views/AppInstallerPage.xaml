@@ -93,7 +93,30 @@
                 </Border>
                 </ContentControl>
 
-                <!-- 2. Optional Microsoft Office -->
+                <!-- 2. Optional .NET Framework 3.5 -->
+                <ContentControl
+                    HorizontalContentAlignment="Stretch"
+                    IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
+                    IsHitTestVisible="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
+                    Opacity="{x:Bind ViewModel.BusyDimOpacity, Mode=OneWay}">
+                <Border Style="{StaticResource CardStyle}" Padding="24" Opacity="{x:Bind ViewModel.NetFx3Opacity, Mode=OneWay}">
+                    <Grid>
+                        <CheckBox
+                            Style="{StaticResource AppCheckBoxStyle}"
+                            IsEnabled="{x:Bind ViewModel.CanSelectNetFx3, Mode=OneWay}"
+                            IsChecked="{x:Bind ViewModel.EnableNetFx3, Mode=TwoWay}"
+                            Content="Bật .NET Framework 3.5 (bao gồm .NET 2.0 và 3.0 — cần kết nối Internet)" />
+                        <ContentControl
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource BadgeSuccessStyle}"
+                            Visibility="{x:Bind ViewModel.NetFx3InstalledBadgeVisibility, Mode=OneWay}"
+                            Content="Đã bật sẵn" />
+                    </Grid>
+                </Border>
+                </ContentControl>
+
+                <!-- 3. Optional Microsoft Office -->
                 <ContentControl
                     HorizontalContentAlignment="Stretch"
                     IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"

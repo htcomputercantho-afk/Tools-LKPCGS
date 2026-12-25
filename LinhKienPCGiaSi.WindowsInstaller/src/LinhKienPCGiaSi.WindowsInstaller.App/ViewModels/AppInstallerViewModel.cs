@@ -115,6 +115,20 @@ public sealed partial class AppInstallerViewModel : ObservableObject
         IsOfficeAlreadyInstalled ? Visibility.Visible : Visibility.Collapsed;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanInstall))]
+    public partial bool EnableNetFx3 { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NetFx3InstalledBadgeVisibility))]
+    [NotifyPropertyChangedFor(nameof(CanSelectNetFx3))]
+    [NotifyPropertyChangedFor(nameof(NetFx3Opacity))]
+    public partial bool IsNetFx3AlreadyInstalled { get; set; }
+
+    public bool CanSelectNetFx3 => !IsNetFx3AlreadyInstalled;
+    public Visibility NetFx3InstalledBadgeVisibility => IsNetFx3AlreadyInstalled ? Visibility.Visible : Visibility.Collapsed;
+    public double NetFx3Opacity => IsNetFx3AlreadyInstalled ? 0.65 : 1.0;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotBusy))]
     [NotifyPropertyChangedFor(nameof(BusyDimOpacity))]
     [NotifyPropertyChangedFor(nameof(CanInstall))]
@@ -145,7 +159,7 @@ public sealed partial class AppInstallerViewModel : ObservableObject
     public partial InfoBarSeverity NotificationSeverity { get; set; } = InfoBarSeverity.Success;
 
     public bool CanInstall =>
-        !IsInstalling && (Apps.Any(a => a.IsSelected && !a.IsAlreadyInstalled) || InstallOffice);
+        !IsInstalling && (Apps.Any(a => a.IsSelected && !a.IsAlreadyInstalled) || InstallOffice || (EnableNetFx3 && !IsNetFx3AlreadyInstalled));
 
     private void NotifySelectionChanged()
     {
@@ -184,7 +198,7 @@ public sealed partial class AppInstallerViewModel : ObservableObject
         _hasScannedOnce = true;
 
         StatusText = "Đang quét các ứng dụng đã cài sẵn trên máy...";
-        var (installedIds, officeInstalled) = await Task.Run(DetectInstalledApps);
+        var (installedIds, officeInstalled, netFx3Installed) = await Task.Run(DetectInstalledApps);
 
         foreach (var app in Apps)
         {
@@ -198,6 +212,12 @@ public sealed partial class AppInstallerViewModel : ObservableObject
         if (officeInstalled)
         {
             InstallOffice = false;
+        }
+
+        IsNetFx3AlreadyInstalled = netFx3Installed;
+        if (netFx3Installed)
+        {
+            EnableNetFx3 = false;
         }
 
         NotifySelectionChanged();
@@ -215,6 +235,7 @@ public sealed partial class AppInstallerViewModel : ObservableObject
 
         var selectedIds = Apps.Where(a => a.IsSelected && !a.IsAlreadyInstalled).Select(a => a.WingetId).ToList();
         var installOffice = InstallOffice;
+        var enableNetFx3 = EnableNetFx3 && !IsNetFx3AlreadyInstalled;
         var officeEdition = SelectedOfficeEdition?.ProductId ?? "ProPlus2021Volume";
         var excludedOffice = OfficeApps.Where(o => !o.IsIncluded).Select(o => o.AppId).ToList();
 
@@ -223,7 +244,7 @@ public sealed partial class AppInstallerViewModel : ObservableObject
 
         try
         {
-            var result = await Task.Run(() => RunInstallAsync(selectedIds, installOffice, officeEdition, excludedOffice));
+            var result = await Task.Run(() => RunInstallAsync(selectedIds, installOffice, enableNetFx3, officeEdition, excludedOffice));
             await ScanInstalledAppsCoreAsync();
 
             NotificationTitle = result.Errors == 0 ? "Cài đặt hoàn tất" : "Cài đặt hoàn tất (có cảnh báo)";
@@ -255,6 +276,7 @@ public sealed partial class AppInstallerViewModel : ObservableObject
     private async Task<(int Errors, string Summary)> RunInstallAsync(
         List<string> wingetIds,
         bool installOffice,
+        bool enableNetFx3,
         string officeProductId,
         List<string> excludedOfficeApps)
     {
@@ -413,6 +435,22 @@ public sealed partial class AppInstallerViewModel : ObservableObject
             }
         }
 
+        if (enableNetFx3)
+        {
+            Post("Đang bật .NET Framework 3.5 (bao gồm .NET 2.0 & 3.0)...");
+            var fxExit = await RunProcessAsync("DISM.exe", [
+                "/Online", "/Enable-Feature", "/FeatureName:NetFx3", "/All", "/NoRestart", "/Quiet"
+            ]);
+            if (fxExit == 0)
+            {
+                successCount++;
+            }
+            else
+            {
+                errorCount++;
+            }
+        }
+
         var summary = errorCount == 0
             ? $"Đã cài đặt thành công {successCount} mục đã chọn!"
             : $"Đã cài thành công {successCount} mục, có {errorCount} mục gặp lỗi/cảnh báo.";
@@ -536,7 +574,7 @@ public sealed partial class AppInstallerViewModel : ObservableObject
         }
     }
 
-    private static (HashSet<string> InstalledIds, bool OfficeInstalled) DetectInstalledApps()
+    private static (HashSet<string> InstalledIds, bool OfficeInstalled, bool NetFx3Installed) DetectInstalledApps()
     {
         var installedNames = new List<string>();
         ReadUninstallDisplayNames(RegistryHive.LocalMachine, RegistryView.Registry64, installedNames);
@@ -609,8 +647,40 @@ public sealed partial class AppInstallerViewModel : ObservableObject
             installed.Add("CodecGuide.K-LiteCodecPack.Standard");
         }
 
+        if (HasReg("Visual C++ 2015") && HasReg("(x64)"))
+        {
+            installed.Add("Microsoft.VCRedist.2015+.x64");
+        }
+
+        if (HasReg("Visual C++ 2015") && HasReg("(x86)"))
+        {
+            installed.Add("Microsoft.VCRedist.2015+.x86");
+        }
+
+        if (HasReg("Windows Desktop Runtime - 8."))
+        {
+            installed.Add("Microsoft.DotNet.DesktopRuntime.8");
+        }
+
+        if (File.Exists(Path.Combine(Environment.SystemDirectory, "d3dx9_43.dll")))
+        {
+            installed.Add("Microsoft.DirectX");
+        }
+
         var officeInstalled = HasReg("Microsoft 365", "Microsoft Office Professional", "Microsoft Office LTSC");
-        return (installed, officeInstalled);
+
+        var netFx3Installed = false;
+        try
+        {
+            using var fxKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v3.5");
+            netFx3Installed = fxKey?.GetValue("Install") is int inst && inst == 1;
+        }
+        catch
+        {
+            // Ignore registry read failure.
+        }
+
+        return (installed, officeInstalled, netFx3Installed);
     }
 
     private static void ReadUninstallDisplayNames(RegistryHive hive, RegistryView view, List<string> target)

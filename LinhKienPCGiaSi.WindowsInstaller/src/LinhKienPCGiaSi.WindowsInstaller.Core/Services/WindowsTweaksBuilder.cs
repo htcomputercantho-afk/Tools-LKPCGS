@@ -33,7 +33,7 @@ public static class WindowsTweaksBuilder
         Set-RegValue 'HKCU:\Software\Microsoft\Windows\DWM' 'AccentColor' 0xffb16300
         Set-RegValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent' 'AccentColorMenu' 0xffb16300
 
-        # 3. Desktop Icons: Show This PC, User Files, Network, Recycle Bin, Control Panel
+        # 3. Desktop Icons: Show This PC, User Files, Network, Recycle Bin, Control Panel + Small Icons (32px)
         $deskIcons = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel'
         @(
             '{20D04FE0-3AEA-1069-A2D8-08002B30309D}',
@@ -42,6 +42,7 @@ public static class WindowsTweaksBuilder
             '{645FF040-5081-101B-9F08-00AA002F954E}',
             '{5399E694-6CE5-4D6C-8FCE-1D8870FDCBA0}'
         ) | ForEach-Object { Set-RegValue $deskIcons $_ 0 }
+        Set-RegValue 'HKCU:\Software\Microsoft\Windows\Shell\Bags\1\Desktop' 'IconSize' 32
 
         # 4. Start Menu: Disable recommendations
         Set-RegValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'Start_IrisRecommendations' 0

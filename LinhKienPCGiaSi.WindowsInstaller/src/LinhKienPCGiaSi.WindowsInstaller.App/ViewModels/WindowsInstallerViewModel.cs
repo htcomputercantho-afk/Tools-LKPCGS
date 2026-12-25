@@ -252,7 +252,16 @@ public sealed partial class InstallerDiskItem : ObservableObject
     [NotifyPropertyChangedFor(nameof(CleanAllWarningVisibility))]
     public partial bool CleanEntireDisk { get; set; }
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CleanAllBlockedVisibility))]
+    public partial bool CanCleanEntireDisk { get; set; } = true;
+
+    [ObservableProperty]
+    public partial string CleanAllBlockedReason { get; set; } = string.Empty;
+
     public Visibility CleanAllWarningVisibility => CleanEntireDisk ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility CleanAllBlockedVisibility => CanCleanEntireDisk ? Visibility.Collapsed : Visibility.Visible;
 
     partial void OnCleanEntireDiskChanged(bool value)
     {
@@ -968,6 +977,65 @@ public sealed partial class WindowsInstallerViewModel : ObservableObject
         + $"Kiểm tra an toàn: {ValidationBannerMessage}\n\n"
         + "Lưu ý: Hiện đang ở bước chuẩn bị kịch bản (chưa thực thi xóa phân vùng hay nạp WinPE). Phần thực thi cài đặt thật qua WinPE sẽ được triển khai ở bước tiếp theo.";
 
+    private void UpdateDiskCleanSafetyLock()
+    {
+        if (SelectedDisk is null)
+        {
+            return;
+        }
+
+        var imageRoot = !string.IsNullOrWhiteSpace(SelectedImagePath)
+            ? Path.GetPathRoot(SelectedImagePath)?.TrimEnd('\\').ToUpperInvariant()
+            : null;
+        var imageOnSelectedDisk = !string.IsNullOrEmpty(imageRoot) && SelectedDisk.Partitions.Any(p =>
+            !string.IsNullOrWhiteSpace(p.DriveLetter) &&
+            string.Equals($"{p.DriveLetter.TrimEnd(':')}:", imageRoot, StringComparison.OrdinalIgnoreCase));
+
+        var otherDiskHasSpace = Disks.Any(d =>
+            d.DiskNumber != SelectedDisk.DiskNumber &&
+            d.Partitions.Any(p => !string.IsNullOrWhiteSpace(p.DriveLetter) && GetFreeBytes(p.DriveLetter) >= 15L * 1024 * 1024 * 1024));
+
+        if (Disks.Count <= 1)
+        {
+            SelectedDisk.CanCleanEntireDisk = false;
+            SelectedDisk.CleanAllBlockedReason =
+                "Không thể bật Làm sạch toàn bộ ổ đĩa: Máy chỉ có 1 ổ cứng vật lý duy nhất nên phân vùng tạm chứa bộ cài (LKPCGS-STAGE) buộc phải nằm trên chính ổ này. Nếu xóa sạch toàn ổ, máy sẽ mất cả Windows cũ lẫn bộ cài trong WinPE.";
+            if (SelectedDisk.CleanEntireDisk)
+            {
+                SelectedDisk.CleanEntireDisk = false;
+            }
+        }
+        else if (imageOnSelectedDisk && !otherDiskHasSpace)
+        {
+            SelectedDisk.CanCleanEntireDisk = false;
+            SelectedDisk.CleanAllBlockedReason =
+                "Không thể bật Làm sạch toàn bộ ổ đĩa: Tệp bộ cài (ISO/WIM) đang nằm trên chính ổ cứng này và các ổ khác không đủ 15 GB trống cho Staging. Hãy chép ISO sang ổ khác hoặc giữ lại phân vùng chứa bộ cài.";
+            if (SelectedDisk.CleanEntireDisk)
+            {
+                SelectedDisk.CleanEntireDisk = false;
+            }
+        }
+        else
+        {
+            SelectedDisk.CanCleanEntireDisk = true;
+            SelectedDisk.CleanAllBlockedReason = string.Empty;
+        }
+    }
+
+    private static long GetFreeBytes(string driveLetter)
+    {
+        try
+        {
+            var root = $"{driveLetter.TrimEnd(':')}:\\";
+            var di = new DriveInfo(root);
+            return di.IsReady ? di.AvailableFreeSpace : 0L;
+        }
+        catch
+        {
+            return 0L;
+        }
+    }
+
     private void RefreshPlanSummary()
     {
         if (_isRefreshingSummary)
@@ -978,6 +1046,7 @@ public sealed partial class WindowsInstallerViewModel : ObservableObject
         _isRefreshingSummary = true;
         try
         {
+            UpdateDiskCleanSafetyLock();
             if (UseLocalImage)
             {
                 SummaryImageText = SelectedEdition is not null

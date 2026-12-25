@@ -18,5 +18,11 @@ public static class BasicAppCatalog
         new("TeamViewer.TeamViewer", "TeamViewer", "Hỗ trợ từ xa", false),
         new("Foxit.FoxitReader", "Foxit PDF Reader", "Văn phòng", false),
         new("CodecGuide.K-LiteCodecPack.Standard", "K-Lite Codec Pack", "Đa phương tiện", false),
+
+        // Thư viện hệ thống cần thiết
+        new("Microsoft.VCRedist.2015+.x64", "Visual C++ 2015–2022 (x64)", "Thư viện hệ thống", false),
+        new("Microsoft.VCRedist.2015+.x86", "Visual C++ 2015–2022 (x86)", "Thư viện hệ thống", false),
+        new("Microsoft.DotNet.DesktopRuntime.8", ".NET Desktop Runtime 8 (x64)", "Thư viện hệ thống", false),
+        new("Microsoft.DirectX", "DirectX End-User Runtime", "Thư viện hệ thống", false),
     ];
 }

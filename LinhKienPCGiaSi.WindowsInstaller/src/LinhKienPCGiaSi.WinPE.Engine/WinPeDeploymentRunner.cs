@@ -392,6 +392,21 @@ public sealed class WinPeDeploymentRunner(
                 tweaksBlock +
                 debloatBlock +
                 onlineWaitBlock +
+                "function Test-InternetReady {\r\n" +
+                "    try { $r = Invoke-WebRequest -Uri 'https://www.msftconnecttest.com/connecttest.txt' -UseBasicParsing -TimeoutSec 4; return $r.StatusCode -eq 200 } catch { return $false }\r\n" +
+                "}\r\n" +
+                "$skipOnlineApps = $false\r\n" +
+                "if (-not (Test-InternetReady)) {\r\n" +
+                "    Write-Host ''\r\n" +
+                "    Write-Host '[CHUA CO MANG INTERNET] Khong the tai app/Office khi chua co mang (WiFi hoac day mang).' -ForegroundColor Yellow\r\n" +
+                "    Write-Host '-> Hay ket noi WiFi / cai driver WiFi xong roi nhan [Enter] de tiep tuc (hoac go S roi Enter de bo qua cai app).' -ForegroundColor Cyan\r\n" +
+                "    try { Start-Process 'ms-availablenetworks:' -ErrorAction SilentlyContinue } catch {}\r\n" +
+                "    while (-not (Test-InternetReady)) {\r\n" +
+                "        $ans = Read-Host 'Nhan Enter de thu lai mang (hoac go S de bo qua)'\r\n" +
+                "        if ($ans -match '^[sS]$') { $skipOnlineApps = $true; break }\r\n" +
+                "    }\r\n" +
+                "}\r\n" +
+                "if (-not $skipOnlineApps) {\r\n" +
                 wingetSetupBlock +
                 (hasApps
                     ? $"$apps = @({idsArray})\r\n" +
@@ -465,6 +480,7 @@ public sealed class WinPeDeploymentRunner(
                       "Write-Host '-> Dang kich hoat .NET Framework 3.5 (chay nen)...' -ForegroundColor Yellow\r\n" +
                       "Start-Process -FilePath 'DISM.exe' -ArgumentList '/Online /Enable-Feature /FeatureName:NetFx3 /All /NoRestart /Quiet /LogPath:C:\\Windows\\Temp\\LKPCGS-NetFx3.log' -WindowStyle Hidden -ErrorAction SilentlyContinue\r\n"
                     : string.Empty) +
+                "}\r\n" +
                 "try { Stop-Transcript | Out-Null } catch {}\r\n" +
                 "Write-Host 'Hoan tat thiet lap Windows!' -ForegroundColor Green\r\n" +
                 "if ($hasPostError) { Read-Host 'Co canh bao/loi khi cai ung dung (xem C:\\Windows\\Temp\\LKPCGS-PostInstall.log). Nhan Enter de dong' }\r\n" +

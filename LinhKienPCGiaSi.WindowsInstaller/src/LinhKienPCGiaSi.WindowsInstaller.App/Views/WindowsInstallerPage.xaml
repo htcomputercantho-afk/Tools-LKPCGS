@@ -518,8 +518,32 @@
                                 Header="Làm sạch toàn bộ ổ này"
                                 OnContent="Xóa hết không chừa lại gì"
                                 OffContent="Giữ phân vùng dữ liệu"
+                                IsEnabled="{x:Bind ViewModel.SelectedDisk.CanCleanEntireDisk, Mode=OneWay}"
                                 IsOn="{x:Bind ViewModel.SelectedDisk.CleanEntireDisk, Mode=TwoWay}" />
                         </Grid>
+
+                        <!-- Clean All Blocked Explanation -->
+                        <Border
+                            Background="{ThemeResource WarningSubtleBrush}"
+                            BorderBrush="{ThemeResource WarningBrush}"
+                            BorderThickness="1"
+                            CornerRadius="{StaticResource RadiusMedium}"
+                            Padding="16,12"
+                            Visibility="{x:Bind ViewModel.SelectedDisk.CleanAllBlockedVisibility, Mode=OneWay}">
+                            <Grid ColumnSpacing="{StaticResource Spacing12}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon Grid.Column="0" FontFamily="{StaticResource AppIconFontFamily}" Glyph="&#xE72E;" FontSize="16" Foreground="{ThemeResource WarningBrush}" VerticalAlignment="Center" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Style="{StaticResource BodySmallTextStyle}"
+                                    Foreground="{ThemeResource WarningBrush}"
+                                    FontWeight="SemiBold"
+                                    Text="{x:Bind ViewModel.SelectedDisk.CleanAllBlockedReason, Mode=OneWay}" />
+                            </Grid>
+                        </Border>
 
                         <!-- Clean All Danger Warning -->
                         <Border
