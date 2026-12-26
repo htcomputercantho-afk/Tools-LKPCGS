@@ -19,14 +19,20 @@
                 <!-- 1. Google Drive ISO Library Settings (Secured / Embedded Default) -->
                 <Border Style="{StaticResource CardStyle}" Padding="24">
                     <StackPanel Spacing="{StaticResource Spacing16}">
-                        <Grid>
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Kho ISO Google Drive nội bộ" />
+                        <Grid ColumnSpacing="{StaticResource Spacing12}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Kho ISO Google Drive nội bộ" TextWrapping="Wrap" />
                                 <TextBlock
                                     Style="{StaticResource CaptionTextStyle}"
+                                    TextWrapping="Wrap"
                                     Text="{x:Bind ViewModel.SaveStatusText, Mode=OneWay}" />
                             </StackPanel>
                             <ContentControl
+                                Grid.Column="1"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Center"
                                 Style="{StaticResource BadgeSuccessStyle}"

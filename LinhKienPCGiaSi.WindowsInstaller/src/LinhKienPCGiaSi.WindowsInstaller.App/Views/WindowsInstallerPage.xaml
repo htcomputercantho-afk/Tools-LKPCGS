@@ -233,9 +233,13 @@
 
                             <!-- ISO File Select ComboBox + Quick Actions -->
                             <StackPanel Spacing="{StaticResource Spacing8}">
-                                <Grid>
-                                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Spacing8}" VerticalAlignment="Center">
-                                        <TextBlock Style="{StaticResource LabelTextStyle}" Text="Chọn phiên bản ISO có sẵn trên Google Drive" />
+                                <Grid ColumnSpacing="{StaticResource Spacing12}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{StaticResource Spacing8}" VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource LabelTextStyle}" Text="Chọn phiên bản ISO có sẵn trên Google Drive" TextWrapping="Wrap" />
                                         <ProgressRing
                                             Width="14"
                                             Height="14"
@@ -243,6 +247,7 @@
                                             Visibility="{x:Bind ViewModel.IsLoadingDriveFiles, Mode=OneWay}" />
                                     </StackPanel>
                                     <Button
+                                        Grid.Column="1"
                                         HorizontalAlignment="Right"
                                         Style="{StaticResource SubtleButtonStyle}"
                                         MinHeight="28"
@@ -360,19 +365,30 @@
                 <!-- ===== BƯỚC 2: CHỌN Ổ CỨNG VẬT LÝ CÀI WINDOWS ===== -->
                 <Border Style="{StaticResource CardStyle}" Padding="24" IsHitTestVisible="{x:Bind ViewModel.IsNotPreparing, Mode=OneWay}" Opacity="{x:Bind ViewModel.PreparingDimOpacity, Mode=OneWay}">
                     <StackPanel Spacing="{StaticResource Spacing16}">
-                        <Grid>
-                            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Spacing12}" VerticalAlignment="Center">
-                                <Border Width="28" Height="28" CornerRadius="14" Background="{ThemeResource BrandPrimaryBrush}">
+                        <Grid ColumnSpacing="{StaticResource Spacing16}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Grid Grid.Column="0" ColumnSpacing="{StaticResource Spacing12}" VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="28" Height="28" CornerRadius="14" Background="{ThemeResource BrandPrimaryBrush}" VerticalAlignment="Center">
                                     <TextBlock Text="2" FontWeight="Bold" FontSize="13" Foreground="{ThemeResource TextOnBrandBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
-                                <StackPanel Spacing="2">
-                                    <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Chọn ổ cứng vật lý cài Windows" />
-                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Chọn chính xác ổ đĩa vật lý đích (SSD / NVMe / HDD) sẽ cài hệ điều hành mới." />
+                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Chọn ổ cứng vật lý cài Windows" TextWrapping="Wrap" />
+                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Chọn chính xác ổ đĩa vật lý đích (SSD / NVMe / HDD) sẽ cài hệ điều hành mới." TextWrapping="Wrap" />
                                 </StackPanel>
-                            </StackPanel>
+                            </Grid>
 
                             <Button
+                                Grid.Column="1"
                                 HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
                                 Style="{StaticResource SecondaryButtonStyle}"
                                 Command="{x:Bind ViewModel.LoadDisksCommand}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
@@ -402,12 +418,12 @@
                                             BorderThickness="1"
                                             CornerRadius="{StaticResource RadiusMedium}"
                                             Padding="14,12">
-                                            <Grid ColumnSpacing="16">
+                                            <Grid ColumnSpacing="14">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="2.1*" />
-                                                    <ColumnDefinition Width="1.4*" />
-                                                    <ColumnDefinition Width="1.1*" />
+                                                    <ColumnDefinition Width="2.4*" />
+                                                    <ColumnDefinition Width="1.2*" />
+                                                    <ColumnDefinition Width="1.0*" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
 
@@ -416,13 +432,13 @@
                                                 </Border>
 
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                                                    <TextBlock Style="{StaticResource BodyTextStyle}" FontWeight="SemiBold" Text="{x:Bind Model}" />
+                                                    <TextBlock Style="{StaticResource BodyTextStyle}" FontWeight="SemiBold" Text="{x:Bind Model}" TextTrimming="CharacterEllipsis" />
                                                     <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind SpecText}" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
 
                                                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
-                                                    <TextBlock Style="{StaticResource BodySmallTextStyle}" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" Text="{x:Bind SmartSummaryLine}" />
-                                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind UsageSummaryLine}" />
+                                                    <TextBlock Style="{StaticResource BodySmallTextStyle}" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" Text="{x:Bind SmartSummaryLine}" TextWrapping="Wrap" />
+                                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind UsageSummaryLine}" TextWrapping="Wrap" />
                                                 </StackPanel>
 
                                                 <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="2">
@@ -446,12 +462,12 @@
                                             BorderThickness="2"
                                             CornerRadius="{StaticResource RadiusMedium}"
                                             Padding="13,11">
-                                            <Grid ColumnSpacing="16">
+                                            <Grid ColumnSpacing="14">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="2.1*" />
-                                                    <ColumnDefinition Width="1.4*" />
-                                                    <ColumnDefinition Width="1.1*" />
+                                                    <ColumnDefinition Width="2.4*" />
+                                                    <ColumnDefinition Width="1.2*" />
+                                                    <ColumnDefinition Width="1.0*" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
 
@@ -460,18 +476,22 @@
                                                 </Border>
 
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                                        <TextBlock Style="{StaticResource BodyTextStyle}" FontWeight="Bold" Foreground="{ThemeResource BrandPrimaryBrush}" Text="{x:Bind Model}" />
-                                                        <Border Background="{ThemeResource BrandPrimaryBrush}" CornerRadius="{StaticResource RadiusMedium}" Padding="8,2" VerticalAlignment="Center">
+                                                    <Grid ColumnSpacing="8">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Style="{StaticResource BodyTextStyle}" FontWeight="Bold" Foreground="{ThemeResource BrandPrimaryBrush}" Text="{x:Bind Model}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                        <Border Grid.Column="1" Background="{ThemeResource BrandPrimaryBrush}" CornerRadius="{StaticResource RadiusMedium}" Padding="8,2" VerticalAlignment="Center">
                                                             <TextBlock FontFamily="{StaticResource AppFontFamily}" FontSize="11" FontWeight="Bold" Foreground="{ThemeResource TextOnBrandBrush}" Text="ĐÃ CHỌN CÀI WIN" />
                                                         </Border>
-                                                    </StackPanel>
+                                                    </Grid>
                                                     <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind SpecText}" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
 
                                                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
-                                                    <TextBlock Style="{StaticResource BodySmallTextStyle}" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" Text="{x:Bind SmartSummaryLine}" />
-                                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind UsageSummaryLine}" />
+                                                    <TextBlock Style="{StaticResource BodySmallTextStyle}" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" Text="{x:Bind SmartSummaryLine}" TextWrapping="Wrap" />
+                                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind UsageSummaryLine}" TextWrapping="Wrap" />
                                                 </StackPanel>
 
                                                 <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="2">
@@ -502,15 +522,19 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
-                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{StaticResource Spacing12}" VerticalAlignment="Center">
-                                <Border Width="28" Height="28" CornerRadius="14" Background="{ThemeResource BrandPrimaryBrush}">
+                            <Grid Grid.Column="0" ColumnSpacing="{StaticResource Spacing12}" VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="28" Height="28" CornerRadius="14" Background="{ThemeResource BrandPrimaryBrush}" VerticalAlignment="Center">
                                     <TextBlock Text="3" FontWeight="Bold" FontSize="13" Foreground="{ThemeResource TextOnBrandBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
-                                <StackPanel Spacing="2">
-                                    <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Chọn phân vùng cần xóa &amp; bảo vệ phân vùng dữ liệu" />
-                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Mặc định tự đánh dấu xóa phân vùng hệ điều hành + phân vùng ẩn (EFI, MSR, Recovery) và giữ nguyên ổ dữ liệu." />
+                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Chọn phân vùng cần xóa &amp; bảo vệ phân vùng dữ liệu" TextWrapping="Wrap" />
+                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Mặc định tự đánh dấu xóa phân vùng hệ điều hành + phân vùng ẩn (EFI, MSR, Recovery) và giữ nguyên ổ dữ liệu." TextWrapping="Wrap" />
                                 </StackPanel>
-                            </StackPanel>
+                            </Grid>
 
                             <ToggleSwitch
                                 Grid.Column="1"
@@ -541,6 +565,7 @@
                                     Style="{StaticResource BodySmallTextStyle}"
                                     Foreground="{ThemeResource WarningBrush}"
                                     FontWeight="SemiBold"
+                                    TextWrapping="Wrap"
                                     Text="{x:Bind ViewModel.SelectedDisk.CleanAllBlockedReason, Mode=OneWay}" />
                             </Grid>
                         </Border>
@@ -599,13 +624,13 @@
                                                     IsEnabled="{x:Bind CanToggleIndividually, Mode=OneWay}" />
 
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                                                    <TextBlock Style="{StaticResource BodyTextStyle}" FontWeight="SemiBold" Text="{x:Bind DisplayTitle}" />
-                                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind MetaLine}" />
+                                                    <TextBlock Style="{StaticResource BodyTextStyle}" FontWeight="SemiBold" Text="{x:Bind DisplayTitle}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind MetaLine}" TextWrapping="Wrap" />
                                                 </StackPanel>
 
                                                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
-                                                    <TextBlock Style="{StaticResource BodySmallTextStyle}" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" Text="{x:Bind RoleAndGuidText}" />
-                                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind OffsetText}" />
+                                                    <TextBlock Style="{StaticResource BodySmallTextStyle}" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" Text="{x:Bind RoleAndGuidText}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind OffsetText}" TextWrapping="Wrap" />
                                                 </StackPanel>
 
                                                 <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="2">
@@ -718,12 +743,16 @@
 
                         <!-- Post-install Basic Apps Selection (winget) -->
                         <StackPanel Spacing="{StaticResource Spacing8}" IsHitTestVisible="{x:Bind ViewModel.IsNotPreparing, Mode=OneWay}" Opacity="{x:Bind ViewModel.PreparingDimOpacity, Mode=OneWay}">
-                            <Grid>
-                                <StackPanel Spacing="2" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource LabelTextStyle}" Text="Ứng dụng cơ bản cài tự động sau khi vào Windows (winget)" />
-                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Tự động tải &amp; cài ngầm ở lần đăng nhập đầu tiên khi máy có Internet." />
+                            <Grid ColumnSpacing="{StaticResource Spacing12}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource LabelTextStyle}" Text="Ứng dụng cơ bản cài tự động sau khi vào Windows (winget)" TextWrapping="Wrap" />
+                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Tự động tải &amp; cài ngầm ở lần đăng nhập đầu tiên khi máy có Internet." TextWrapping="Wrap" />
                                 </StackPanel>
-                                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Spacing8}" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{StaticResource Spacing8}" HorizontalAlignment="Right" VerticalAlignment="Center">
                                     <Button Style="{StaticResource SubtleButtonStyle}" MinHeight="28" Padding="10,2" Command="{x:Bind ViewModel.SelectAllBasicAppsCommand}" Content="Chọn tất cả" />
                                     <Button Style="{StaticResource SubtleButtonStyle}" MinHeight="28" Padding="10,2" Command="{x:Bind ViewModel.ClearAllBasicAppsCommand}" Content="Bỏ chọn" />
                                 </StackPanel>

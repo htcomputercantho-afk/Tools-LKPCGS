@@ -37,12 +37,16 @@
                     Opacity="{x:Bind ViewModel.BusyDimOpacity, Mode=OneWay}">
                 <Border Style="{StaticResource CardStyle}" Padding="24">
                     <StackPanel Spacing="{StaticResource Spacing16}">
-                        <Grid>
-                            <StackPanel Spacing="2">
-                                <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Danh sách app rác / quảng cáo chạy nền" />
-                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Các mục không có trên máy tự làm mờ; tích chọn các app đang có để gỡ sạch." />
+                        <Grid ColumnSpacing="{StaticResource Spacing12}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Danh sách app rác / quảng cáo chạy nền" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Các mục không có trên máy tự làm mờ; tích chọn các app đang có để gỡ sạch." TextWrapping="Wrap" />
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
                                 <Button Style="{StaticResource SubtleButtonStyle}" MinHeight="28" Padding="10,2" Command="{x:Bind ViewModel.SelectAllPresentCommand}" Content="Chọn tất cả" />
                                 <Button Style="{StaticResource SubtleButtonStyle}" MinHeight="28" Padding="10,2" Command="{x:Bind ViewModel.ClearSelectionCommand}" Content="Bỏ chọn" />
                                 <ContentControl Style="{StaticResource BadgeWarningStyle}" Content="{x:Bind ViewModel.PresentCountText, Mode=OneWay}" />

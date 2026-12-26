@@ -431,12 +431,16 @@
 
                 <!-- ===== 4. PHYSICAL DISKS (S.M.A.R.T & LIVE I/O) ===== -->
                 <StackPanel Spacing="{StaticResource Spacing12}">
-                    <Grid>
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Grid ColumnSpacing="{StaticResource Spacing12}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                             <FontIcon FontFamily="{StaticResource AppIconFontFamily}" Glyph="&#xEDA2;" FontSize="15" Foreground="{ThemeResource BrandPrimaryBrush}" />
-                            <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Sức khỏe ổ cứng (S.M.A.R.T)" />
+                            <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Sức khỏe ổ cứng (S.M.A.R.T)" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
-                        <TextBlock HorizontalAlignment="Right" Style="{StaticResource CaptionTextStyle}" VerticalAlignment="Center" Text="{x:Bind ViewModel.PhysicalDiskCountText, Mode=OneWay}" />
+                        <TextBlock Grid.Column="1" HorizontalAlignment="Right" Style="{StaticResource CaptionTextStyle}" VerticalAlignment="Center" Text="{x:Bind ViewModel.PhysicalDiskCountText, Mode=OneWay}" />
                     </Grid>
 
                     <Border Style="{StaticResource CardStyle}" Padding="0">

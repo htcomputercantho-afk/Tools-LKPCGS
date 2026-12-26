@@ -37,12 +37,17 @@
                     Opacity="{x:Bind ViewModel.BusyDimOpacity, Mode=OneWay}">
                 <Border Style="{StaticResource CardStyle}" Padding="24">
                     <StackPanel Spacing="{StaticResource Spacing16}">
-                        <Grid>
-                            <StackPanel Spacing="2">
-                                <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Ứng dụng cơ bản (tự động bỏ qua ứng dụng đã cài sẵn)" />
-                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Zalo, Chrome, UniKey, EVKey, UltraViewer, TeamViewer ưu tiên tiếng Việt; UniKey &amp; EVKey tự lưu vào C:\BoGoTiengViet (Admin + Tự khởi động)." />
+                        <Grid ColumnSpacing="{StaticResource Spacing12}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Ứng dụng cơ bản (tự động bỏ qua ứng dụng đã cài sẵn)" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Zalo, Chrome, UniKey, EVKey, UltraViewer, TeamViewer ưu tiên tiếng Việt; UniKey &amp; EVKey tự lưu vào C:\BoGoTiengViet (Admin + Tự khởi động)." TextWrapping="Wrap" />
                             </StackPanel>
                             <ContentControl
+                                Grid.Column="1"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Center"
                                 Style="{StaticResource BadgeInfoStyle}"
@@ -116,13 +121,20 @@
                     IsHitTestVisible="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
                     Opacity="{x:Bind ViewModel.BusyDimOpacity, Mode=OneWay}">
                 <Border Style="{StaticResource CardStyle}" Padding="24" Opacity="{x:Bind ViewModel.NetFx3Opacity, Mode=OneWay}">
-                    <Grid>
+                    <Grid ColumnSpacing="{StaticResource Spacing12}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
                         <CheckBox
+                            Grid.Column="0"
                             Style="{StaticResource AppCheckBoxStyle}"
                             IsEnabled="{x:Bind ViewModel.CanSelectNetFx3, Mode=OneWay}"
-                            IsChecked="{x:Bind ViewModel.EnableNetFx3, Mode=TwoWay}"
-                            Content="Bật .NET Framework 3.5 (bao gồm .NET 2.0 và 3.0 — cần kết nối Internet)" />
+                            IsChecked="{x:Bind ViewModel.EnableNetFx3, Mode=TwoWay}">
+                            <TextBlock Text="Bật .NET Framework 3.5 (bao gồm .NET 2.0 và 3.0 — cần kết nối Internet)" TextWrapping="Wrap" />
+                        </CheckBox>
                         <ContentControl
+                            Grid.Column="1"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center"
                             Style="{StaticResource BadgeSuccessStyle}"
@@ -140,12 +152,19 @@
                     Opacity="{x:Bind ViewModel.BusyDimOpacity, Mode=OneWay}">
                 <Border Style="{StaticResource CardStyle}" Padding="24">
                     <StackPanel Spacing="{StaticResource Spacing12}">
-                        <Grid>
+                        <Grid ColumnSpacing="{StaticResource Spacing12}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
                             <CheckBox
+                                Grid.Column="0"
                                 Style="{StaticResource AppCheckBoxStyle}"
-                                IsChecked="{x:Bind ViewModel.InstallOffice, Mode=TwoWay}"
-                                Content="Cài đặt thêm Microsoft Office (tùy chọn phiên bản &amp; ứng dụng con)" />
+                                IsChecked="{x:Bind ViewModel.InstallOffice, Mode=TwoWay}">
+                                <TextBlock Text="Cài đặt thêm Microsoft Office (tùy chọn phiên bản &amp; ứng dụng con)" TextWrapping="Wrap" />
+                            </CheckBox>
                             <ContentControl
+                                Grid.Column="1"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Center"
                                 Style="{StaticResource BadgeSuccessStyle}"

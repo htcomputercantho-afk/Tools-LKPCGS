@@ -2,6 +2,9 @@
 
 Tất cả các thay đổi nổi bật của **Tools LKPCGS (Linh Kiện PC Giá Sỉ Windows Installer)** được ghi nhận tại đây.
 
+## [0.1.10] - 2026-12-27
+- Khac phuc triet de loi cat chu va de chu khi thu nho cua so o cac trang Cai dat Windows, Cai ung dung, Don app rac, Dashboard va Cai dat (chia cot Grid * / Auto va bat TextWrapping).
+
 ## [0.1.9] - 2026-12-26
 - Sua loi vong lap cho ket noi Internet (Test-InternetReady) sau khi cai Windows moi; nhan Enter sau khi co mang se tu dong tiep tuc cai dat app.
 - Tu dong cau hinh chuan cho UniKey va EVKey (ho tro x86/x64/ARM64) va tu khoi chay ngay sau khi cai dat.
