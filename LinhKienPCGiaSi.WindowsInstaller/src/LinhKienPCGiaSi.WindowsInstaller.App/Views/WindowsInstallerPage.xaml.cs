@@ -149,9 +149,9 @@ public sealed partial class WindowsInstallerPage : Page
         {
             XamlRoot = XamlRoot,
             Style = (Style)Application.Current.Resources["AppContentDialogStyle"],
-            Title = "Xác nhận cài đặt Windows qua WinPE",
+            Title = "Xác nhận bắt đầu cài đặt Windows",
             Content = BuildSummaryDialogContent(isConfirmMode: true),
-            PrimaryButtonText = "Xác nhận & Chuẩn bị WinPE",
+            PrimaryButtonText = "Xác nhận & Bắt đầu cài đặt",
             CloseButtonText = "Hủy",
             DefaultButton = ContentDialogButton.Primary,
         };
@@ -262,7 +262,7 @@ public sealed partial class WindowsInstallerPage : Page
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(145) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var selectedAppCount = ViewModel.BasicApps.Count(a => a.IsSelected);
+        var selectedApps = ViewModel.BasicApps.Where(a => a.IsSelected).Select(a => a.DisplayName).ToList();
         var extras = new List<string>();
         if (ViewModel.AutoBackupAndRestoreDrivers)
         {
@@ -272,9 +272,9 @@ public sealed partial class WindowsInstallerPage : Page
         {
             extras.Add("Tắt BitLocker");
         }
-        if (selectedAppCount > 0)
+        if (selectedApps.Count > 0)
         {
-            extras.Add($"Cài {selectedAppCount} app");
+            extras.Add($"Cài {selectedApps.Count} app ({string.Join(", ", selectedApps)})");
         }
         if (ViewModel.InstallOffice && ViewModel.SelectedOfficeEdition is not null)
         {

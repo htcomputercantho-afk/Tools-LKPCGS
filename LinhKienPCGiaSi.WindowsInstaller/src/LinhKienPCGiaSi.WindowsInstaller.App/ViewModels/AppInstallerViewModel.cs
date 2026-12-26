@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LinhKienPCGiaSi.WindowsInstaller.App.Services;
@@ -8,7 +9,9 @@ using LinhKienPCGiaSi.WindowsInstaller.Core.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.Win32;
+using Windows.UI;
 
 namespace LinhKienPCGiaSi.WindowsInstaller.App.ViewModels;
 
@@ -23,12 +26,30 @@ public sealed partial class StandaloneAppItem : ObservableObject
         DisplayName = def.DisplayName;
         Category = def.Category;
         DefaultSelected = def.DefaultSelected;
+        IconGlyph = def.IconGlyph;
+        IconBrush = ParseHexBrush(def.IconColorHex);
     }
 
     public string WingetId { get; }
     public string DisplayName { get; }
     public string Category { get; }
     public bool DefaultSelected { get; }
+    public string IconGlyph { get; }
+    public SolidColorBrush IconBrush { get; }
+
+    internal static SolidColorBrush ParseHexBrush(string hex)
+    {
+        var clean = hex.TrimStart('#');
+        if (clean.Length == 6 &&
+            byte.TryParse(clean[0..2], System.Globalization.NumberStyles.HexNumber, null, out var r) &&
+            byte.TryParse(clean[2..4], System.Globalization.NumberStyles.HexNumber, null, out var g) &&
+            byte.TryParse(clean[4..6], System.Globalization.NumberStyles.HexNumber, null, out var b))
+        {
+            return new SolidColorBrush(Color.FromArgb(255, r, g, b));
+        }
+
+        return new SolidColorBrush(Color.FromArgb(255, 37, 99, 235));
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSelect))]
@@ -306,10 +327,10 @@ public sealed partial class AppInstallerViewModel : ObservableObject
             {
                 var dir = @"C:\BoGoTiengViet\UniKey";
                 Directory.CreateDirectory(dir);
-                exit = await RunProcessAsync(wingetExe, ["install", "--id", id, "--exact", "--silent", "--location", dir, "--accept-package-agreements", "--accept-source-agreements"]);
+                exit = await RunProcessAsync(wingetExe, ["install", "--id", id, "--exact", "--source", "winget", "--silent", "--location", dir, "--accept-package-agreements", "--accept-source-agreements"]);
                 if (exit != 0)
                 {
-                    exit = await RunProcessAsync(wingetExe, ["install", "--id", id, "--exact", "--silent", "--accept-package-agreements", "--accept-source-agreements"]);
+                    exit = await RunProcessAsync(wingetExe, ["install", "--id", id, "--exact", "--source", "winget", "--silent", "--accept-package-agreements", "--accept-source-agreements"]);
                 }
 
                 if (ConfigureImeApp("UniKey", dir, "UniKey*.exe"))
@@ -321,28 +342,32 @@ public sealed partial class AppInstallerViewModel : ObservableObject
             {
                 var dir = @"C:\BoGoTiengViet\EVKey";
                 Directory.CreateDirectory(dir);
-                exit = await RunProcessAsync(wingetExe, ["install", "--id", id, "--exact", "--silent", "--location", dir, "--accept-package-agreements", "--accept-source-agreements"]);
-                if (exit != 0)
+                var arch = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture;
+                var evSubDir = arch switch
                 {
-                    exit = await RunProcessAsync(wingetExe, ["install", "--id", id, "--exact", "--silent", "--accept-package-agreements", "--accept-source-agreements"]);
-                }
-
-                if (ConfigureImeApp("EVKey", dir, "EVKey*.exe"))
+                    System.Runtime.InteropServices.Architecture.Arm64 => Path.Combine(dir, "arm64"),
+                    System.Runtime.InteropServices.Architecture.X64 => Path.Combine(dir, "x64"),
+                    _ => Path.Combine(dir, "x86"),
+                };
+                var evPattern = arch == System.Runtime.InteropServices.Architecture.X86 ? "EVKey32.exe" : "EVKey*.exe";
+                exit = await DownloadAndExtractEvKeyAsync(dir);
+                var searchDir = Directory.Exists(evSubDir) ? evSubDir : dir;
+                if (ConfigureImeApp("EVKey", searchDir, evPattern))
                 {
                     exit = 0;
                 }
             }
             else if (viLocaleApps.Contains(id))
             {
-                exit = await RunProcessAsync(wingetExe, ["install", "--id", id, "--exact", "--silent", "--locale", "vi-VN", "--accept-package-agreements", "--accept-source-agreements"]);
+                exit = await RunProcessAsync(wingetExe, ["install", "--id", id, "--exact", "--source", "winget", "--silent", "--locale", "vi-VN", "--accept-package-agreements", "--accept-source-agreements"]);
                 if (exit != 0)
                 {
-                    exit = await RunProcessAsync(wingetExe, ["install", "--id", id, "--exact", "--silent", "--accept-package-agreements", "--accept-source-agreements"]);
+                    exit = await RunProcessAsync(wingetExe, ["install", "--id", id, "--exact", "--source", "winget", "--silent", "--accept-package-agreements", "--accept-source-agreements"]);
                 }
             }
             else
             {
-                exit = await RunProcessAsync(wingetExe, ["install", "--id", id, "--exact", "--silent", "--accept-package-agreements", "--accept-source-agreements"]);
+                exit = await RunProcessAsync(wingetExe, ["install", "--id", id, "--exact", "--source", "winget", "--silent", "--accept-package-agreements", "--accept-source-agreements"]);
             }
 
             if (string.Equals(id, "Google.Chrome", StringComparison.OrdinalIgnoreCase) && exit == 0)
@@ -355,6 +380,28 @@ public sealed partial class AppInstallerViewModel : ObservableObject
                 catch
                 {
                     // Best-effort policy.
+                }
+            }
+            else if (string.Equals(id, "RARLab.WinRAR", StringComparison.OrdinalIgnoreCase) && exit == 0)
+            {
+                try
+                {
+                    var winRarDirs = new[]
+                    {
+                        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WinRAR"),
+                        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "WinRAR"),
+                    };
+                    foreach (var rarDir in winRarDirs.Distinct(StringComparer.OrdinalIgnoreCase))
+                    {
+                        if (Directory.Exists(rarDir))
+                        {
+                            File.WriteAllText(Path.Combine(rarDir, "rarreg.key"), ImePresetConfig.WinRarLicenseKeyContent, new UTF8Encoding(false));
+                        }
+                    }
+                }
+                catch
+                {
+                    // Best-effort license copy.
                 }
             }
 
@@ -374,7 +421,7 @@ public sealed partial class AppInstallerViewModel : ObservableObject
             Post("Đang tải Office Deployment Tool & cài đặt Microsoft Office (vui lòng đợi 5-15 phút)...");
             var odtDir = Path.Combine(Path.GetTempPath(), "LKPCGS-ODT");
             Directory.CreateDirectory(odtDir);
-            await RunProcessAsync(wingetExe, ["install", "--id", "Microsoft.OfficeDeploymentTool", "--exact", "--silent", "--location", odtDir, "--accept-package-agreements", "--accept-source-agreements"]);
+            await RunProcessAsync(wingetExe, ["install", "--id", "Microsoft.OfficeDeploymentTool", "--exact", "--source", "winget", "--silent", "--location", odtDir, "--accept-package-agreements", "--accept-source-agreements"]);
 
             var setupExe = Directory.Exists(odtDir)
                 ? Directory.GetFiles(odtDir, "setup.exe", SearchOption.AllDirectories).FirstOrDefault()
@@ -530,6 +577,31 @@ public sealed partial class AppInstallerViewModel : ObservableObject
         return proc.ExitCode;
     }
 
+    private static async Task<int> DownloadAndExtractEvKeyAsync(string targetDir)
+    {
+        var tempZip = Path.Combine(Path.GetTempPath(), $"EVKey-{Guid.NewGuid():N}.zip");
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("Tools-LKPCGS/1.0");
+            var bytes = await http.GetByteArrayAsync("https://github.com/lamquangminh/EVKey/releases/download/Release/EVKey.zip");
+            await File.WriteAllBytesAsync(tempZip, bytes);
+            System.IO.Compression.ZipFile.ExtractToDirectory(tempZip, targetDir, overwriteFiles: true);
+            return 0;
+        }
+        catch
+        {
+            return -1;
+        }
+        finally
+        {
+            if (File.Exists(tempZip))
+            {
+                try { File.Delete(tempZip); } catch { }
+            }
+        }
+    }
+
     private static bool ConfigureImeApp(string appName, string targetDir, string exePattern)
     {
         try
@@ -558,6 +630,38 @@ public sealed partial class AppInstallerViewModel : ObservableObject
             if (foundExe is null || !File.Exists(foundExe))
             {
                 return false;
+            }
+
+            foreach (var proc in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(foundExe)))
+            {
+                try
+                {
+                    proc.Kill();
+                    proc.WaitForExit(2000);
+                }
+                catch
+                {
+                    // Best-effort stop before applying settings.
+                }
+            }
+
+            if (string.Equals(appName, "UniKey", StringComparison.OrdinalIgnoreCase))
+            {
+                using var ukKey = Registry.CurrentUser.CreateSubKey(@"Software\PkLong\UniKey");
+                foreach (var (name, val) in ImePresetConfig.UniKeyRegistryValues)
+                {
+                    ukKey.SetValue(name, val, RegistryValueKind.DWord);
+                }
+                ukKey.SetValue("MacroPath", Path.Combine(Path.GetDirectoryName(foundExe) ?? targetDir, "ukmacro.txt"), RegistryValueKind.String);
+
+                using var runKey = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
+                runKey.SetValue("UniKey", foundExe, RegistryValueKind.String);
+            }
+            else if (string.Equals(appName, "EVKey", StringComparison.OrdinalIgnoreCase))
+            {
+                var exeDir = Path.GetDirectoryName(foundExe) ?? targetDir;
+                var treePath = Path.Combine(exeDir, "setting.tree");
+                File.WriteAllText(treePath, ImePresetConfig.EvKeySettingTreeContent, Encoding.Unicode);
             }
 
             using var compat = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers");

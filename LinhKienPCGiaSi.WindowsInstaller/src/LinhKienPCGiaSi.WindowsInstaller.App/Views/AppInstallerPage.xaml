@@ -73,10 +73,26 @@
                                                 Style="{StaticResource AppCheckBoxStyle}"
                                                 IsEnabled="{x:Bind CanSelect, Mode=OneWay}"
                                                 IsChecked="{x:Bind IsSelected, Mode=TwoWay}">
-                                                <TextBlock
-                                                    Text="{x:Bind DisplayName}"
-                                                    TextWrapping="Wrap"
-                                                    VerticalAlignment="Center" />
+                                                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                                    <Border
+                                                        Width="26"
+                                                        Height="26"
+                                                        CornerRadius="6"
+                                                        Background="{x:Bind IconBrush}"
+                                                        VerticalAlignment="Center">
+                                                        <FontIcon
+                                                            FontFamily="{StaticResource AppIconFontFamily}"
+                                                            Glyph="{x:Bind IconGlyph}"
+                                                            FontSize="13"
+                                                            Foreground="White"
+                                                            HorizontalAlignment="Center"
+                                                            VerticalAlignment="Center" />
+                                                    </Border>
+                                                    <TextBlock
+                                                        Text="{x:Bind DisplayName}"
+                                                        TextWrapping="Wrap"
+                                                        VerticalAlignment="Center" />
+                                                </StackPanel>
                                             </CheckBox>
                                             <ContentControl
                                                 Grid.Column="1"

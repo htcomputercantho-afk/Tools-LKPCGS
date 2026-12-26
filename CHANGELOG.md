@@ -2,6 +2,12 @@
 
 Tất cả các thay đổi nổi bật của **Tools LKPCGS (Linh Kiện PC Giá Sỉ Windows Installer)** được ghi nhận tại đây.
 
+## [0.1.9] - 2026-12-26
+- Sua loi vong lap cho ket noi Internet (Test-InternetReady) sau khi cai Windows moi; nhan Enter sau khi co mang se tu dong tiep tuc cai dat app.
+- Tu dong cau hinh chuan cho UniKey va EVKey (ho tro x86/x64/ARM64) va tu khoi chay ngay sau khi cai dat.
+- Tu dong tich hop ban quyen WinRAR (rarreg.key) ngay sau khi cai dat.
+- Doi ten nut cai dat thanh "Bat dau cai dat Windows", them icon ung dung va liet ke ten cac app duoc chon trong hop thoai xac nhan.
+
 ## [0.1.8] - 2026-12-26
 - Thêm chốt chặn an toàn & chú thích lý do không cho bật Làm sạch toàn bộ ổ đĩa khi bộ cài tạm buộc phải nằm trên chính ổ đĩa đích.
 - Tự động kiểm tra kết nối WiFi/Internet sau khi cài Windows mới; tạm dừng mở bảng chọn WiFi chờ kết nối mạng hoặc cài driver WiFi rồi mới cài app & Office.

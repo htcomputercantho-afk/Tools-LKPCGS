@@ -28,6 +28,8 @@ public sealed partial class SelectableBasicAppItem : ObservableObject
         DisplayName = def.DisplayName;
         Category = def.Category;
         IsSelected = def.DefaultSelected;
+        IconGlyph = def.IconGlyph;
+        IconBrush = StandaloneAppItem.ParseHexBrush(def.IconColorHex);
     }
 
     public string WingetId { get; }
@@ -35,6 +37,10 @@ public sealed partial class SelectableBasicAppItem : ObservableObject
     public string DisplayName { get; }
 
     public string Category { get; }
+
+    public string IconGlyph { get; }
+
+    public Microsoft.UI.Xaml.Media.SolidColorBrush IconBrush { get; }
 
     [ObservableProperty]
     public partial bool IsSelected { get; set; }

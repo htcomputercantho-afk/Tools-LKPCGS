@@ -376,7 +376,7 @@ public sealed class WinPeDeploymentRunner(
                   "    Write-Host '-> Dang tai & cai dat Microsoft Office (tuy chon)...' -ForegroundColor Yellow\r\n" +
                   "    $odtDir = Join-Path $env:TEMP 'LKPCGS-ODT'\r\n" +
                   "    New-Item -ItemType Directory -Path $odtDir -Force | Out-Null\r\n" +
-                  "    & $wingetExe install --id Microsoft.OfficeDeploymentTool --exact --silent --location $odtDir --accept-package-agreements --accept-source-agreements\r\n" +
+                  "    & $wingetExe install --id Microsoft.OfficeDeploymentTool --exact --source winget --silent --location $odtDir --accept-package-agreements --accept-source-agreements\r\n" +
                   "    $odtSetup = Get-ChildItem -Path $odtDir, 'C:\\Program Files*' -Filter 'setup.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1\r\n" +
                   "    if ($odtSetup) { Write-Host '-> Dang chay Microsoft Office Setup (vui long doi 5-15 phut)...' -ForegroundColor Cyan; Start-Process -FilePath $odtSetup.FullName -ArgumentList '/configure C:\\Windows\\Setup\\Scripts\\OfficeConfig.xml' -Wait -NoNewWindow }\r\n" +
                   postOfficeOneDriveCleanup +
@@ -392,8 +392,20 @@ public sealed class WinPeDeploymentRunner(
                 tweaksBlock +
                 debloatBlock +
                 onlineWaitBlock +
+                "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12\r\n" +
                 "function Test-InternetReady {\r\n" +
-                "    try { $r = Invoke-WebRequest -Uri 'https://www.msftconnecttest.com/connecttest.txt' -UseBasicParsing -TimeoutSec 4; return $r.StatusCode -eq 200 } catch { return $false }\r\n" +
+                "    foreach ($ep in @(@('1.1.1.1', 443), @('8.8.8.8', 53))) {\r\n" +
+                "        try {\r\n" +
+                "            $tcp = New-Object System.Net.Sockets.TcpClient\r\n" +
+                "            $iar = $tcp.BeginConnect($ep[0], $ep[1], $null, $null)\r\n" +
+                "            if ($iar.AsyncWaitHandle.WaitOne(2000, $false) -and $tcp.Connected) {\r\n" +
+                "                $tcp.Close()\r\n" +
+                "                return $true\r\n" +
+                "            }\r\n" +
+                "            $tcp.Close()\r\n" +
+                "        } catch {}\r\n" +
+                "    }\r\n" +
+                "    try { $r = Invoke-WebRequest -Uri 'http://www.msftconnecttest.com/connecttest.txt' -UseBasicParsing -TimeoutSec 4; return $r.StatusCode -eq 200 } catch { return $false }\r\n" +
                 "}\r\n" +
                 "$skipOnlineApps = $false\r\n" +
                 "if (-not (Test-InternetReady)) {\r\n" +
@@ -401,9 +413,12 @@ public sealed class WinPeDeploymentRunner(
                 "    Write-Host '[CHUA CO MANG INTERNET] Khong the tai app/Office khi chua co mang (WiFi hoac day mang).' -ForegroundColor Yellow\r\n" +
                 "    Write-Host '-> Hay ket noi WiFi / cai driver WiFi xong roi nhan [Enter] de tiep tuc (hoac go S roi Enter de bo qua cai app).' -ForegroundColor Cyan\r\n" +
                 "    try { Start-Process 'ms-availablenetworks:' -ErrorAction SilentlyContinue } catch {}\r\n" +
-                "    while (-not (Test-InternetReady)) {\r\n" +
+                "    while ($true) {\r\n" +
                 "        $ans = Read-Host 'Nhan Enter de thu lai mang (hoac go S de bo qua)'\r\n" +
                 "        if ($ans -match '^[sS]$') { $skipOnlineApps = $true; break }\r\n" +
+                "        ipconfig /flushdns | Out-Null\r\n" +
+                "        if (Test-InternetReady) { Write-Host '-> Da co ket noi Internet! Dang tiep tuc cai ung dung...' -ForegroundColor Green; break }\r\n" +
+                "        Write-Host '   Van chua co mang, vui long kiem tra lai WiFi/day mang...' -ForegroundColor DarkYellow\r\n" +
                 "    }\r\n" +
                 "}\r\n" +
                 "if (-not $skipOnlineApps) {\r\n" +
@@ -417,21 +432,34 @@ public sealed class WinPeDeploymentRunner(
                       "    if ($found) {\r\n" +
                       "        if (-not $found.DirectoryName.StartsWith($TargetDir, [System.StringComparison]::OrdinalIgnoreCase)) {\r\n" +
                       "            Copy-Item -Path (Join-Path $found.DirectoryName '*') -Destination $TargetDir -Recurse -Force -ErrorAction SilentlyContinue\r\n" +
+                      "            $exeDir = $TargetDir\r\n" +
+                      "            $exePath = Join-Path $TargetDir $found.Name\r\n" +
+                      "        } else {\r\n" +
+                      "            $exeDir = $found.DirectoryName\r\n" +
+                      "            $exePath = $found.FullName\r\n" +
                       "        }\r\n" +
-                      "        $exePath = Join-Path $TargetDir $found.Name\r\n" +
                       "        if (Test-Path $exePath) {\r\n" +
                       "            $compatKey = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\AppCompatFlags\\Layers'\r\n" +
                       "            if (-not (Test-Path $compatKey)) { New-Item -Path $compatKey -Force | Out-Null }\r\n" +
                       "            New-ItemProperty -Path $compatKey -Name $exePath -Value '~ RUNASADMIN' -PropertyType String -Force | Out-Null\r\n" +
+                      "            Get-Process -Name \"$AppName*\" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue\r\n" +
+                      "            if ($AppName -eq 'UniKey') {\r\n" +
+                      ImePresetConfig.BuildPowerShellUniKeyBlock() +
+                      "            } elseif ($AppName -eq 'EVKey') {\r\n" +
+                      "                $evCfg = @'\r\n" +
+                      ImePresetConfig.EvKeySettingTreeContent.TrimEnd() + "\r\n" +
+                      "'@\r\n" +
+                      "                [System.IO.File]::WriteAllText((Join-Path $exeDir 'setting.tree'), $evCfg, [System.Text.Encoding]::Unicode)\r\n" +
+                      "            }\r\n" +
                       "            schtasks.exe /Create /TN \"LKPCGS_$AppName\" /TR \"\\\"$exePath\\\"\" /SC ONLOGON /RL HIGHEST /F | Out-Null\r\n" +
                       "            try {\r\n" +
                       "                $ws = New-Object -ComObject WScript.Shell\r\n" +
                       "                $lnk = $ws.CreateShortcut(\"C:\\Users\\Public\\Desktop\\$AppName.lnk\")\r\n" +
                       "                $lnk.TargetPath = $exePath\r\n" +
-                      "                $lnk.WorkingDirectory = $TargetDir\r\n" +
+                      "                $lnk.WorkingDirectory = $exeDir\r\n" +
                       "                $lnk.Save()\r\n" +
                       "            } catch {}\r\n" +
-                      "            Start-Process -FilePath $exePath -WorkingDirectory $TargetDir -ErrorAction SilentlyContinue\r\n" +
+                      "            Start-Process -FilePath $exePath -WorkingDirectory $exeDir -ErrorAction SilentlyContinue\r\n" +
                       "            Write-Host \"   -> Da cau hinh $AppName tai $exePath (Admin + Tu khoi dong)\" -ForegroundColor Green\r\n" +
                       "        }\r\n" +
                       "    }\r\n" +
@@ -445,28 +473,46 @@ public sealed class WinPeDeploymentRunner(
                       "        Write-Host \"-> Dang cai dat: $id\" -ForegroundColor Yellow\r\n" +
                       "        if ($id -eq 'UniKey.UniKey') {\r\n" +
                       "            New-Item -ItemType Directory -Path 'C:\\BoGoTiengViet\\UniKey' -Force | Out-Null\r\n" +
-                      "            & $wingetExe install --id $id --exact --silent --location 'C:\\BoGoTiengViet\\UniKey' --accept-package-agreements --accept-source-agreements\r\n" +
-                      "            if ($LASTEXITCODE -ne 0) { & $wingetExe install --id $id --exact --silent --accept-package-agreements --accept-source-agreements }\r\n" +
+                      "            & $wingetExe install --id $id --exact --source winget --silent --location 'C:\\BoGoTiengViet\\UniKey' --accept-package-agreements --accept-source-agreements\r\n" +
+                      "            if ($LASTEXITCODE -ne 0) { & $wingetExe install --id $id --exact --source winget --silent --accept-package-agreements --accept-source-agreements }\r\n" +
                       "            if ($LASTEXITCODE -eq 0) { Configure-ImeApp 'UniKey' 'C:\\BoGoTiengViet\\UniKey' 'UniKey*.exe' $id } else { $hasPostError = $true }\r\n" +
                       "        } elseif ($id -eq 'lamquangminh.EVKey') {\r\n" +
-                      "            New-Item -ItemType Directory -Path 'C:\\BoGoTiengViet\\EVKey' -Force | Out-Null\r\n" +
-                      "            & $wingetExe install --id $id --exact --silent --location 'C:\\BoGoTiengViet\\EVKey' --accept-package-agreements --accept-source-agreements\r\n" +
-                      "            if ($LASTEXITCODE -ne 0) { & $wingetExe install --id $id --exact --silent --accept-package-agreements --accept-source-agreements }\r\n" +
-                      "            if ($LASTEXITCODE -eq 0) { Configure-ImeApp 'EVKey' 'C:\\BoGoTiengViet\\EVKey' 'EVKey*.exe' $id } else { $hasPostError = $true }\r\n" +
+                      "            $evDir = 'C:\\BoGoTiengViet\\EVKey'\r\n" +
+                      "            New-Item -ItemType Directory -Path $evDir -Force | Out-Null\r\n" +
+                      "            try {\r\n" +
+                      "                $evZip = Join-Path $env:TEMP 'EVKey.zip'\r\n" +
+                      "                Invoke-WebRequest -Uri 'https://github.com/lamquangminh/EVKey/releases/download/Release/EVKey.zip' -OutFile $evZip -UseBasicParsing\r\n" +
+                      "                Expand-Archive -Path $evZip -DestinationPath $evDir -Force\r\n" +
+                      "                Remove-Item $evZip -Force -ErrorAction SilentlyContinue\r\n" +
+                      "                $osArch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()\r\n" +
+                      "                $evSub = if ($osArch -eq 'Arm64') { 'arm64' } elseif ($osArch -eq 'X64') { 'x64' } else { 'x86' }\r\n" +
+                      "                $evPat = if ($osArch -eq 'X86') { 'EVKey32.exe' } else { 'EVKey*.exe' }\r\n" +
+                      "                $evSearchDir = if (Test-Path (Join-Path $evDir $evSub)) { Join-Path $evDir $evSub } else { $evDir }\r\n" +
+                      "                Configure-ImeApp 'EVKey' $evSearchDir $evPat $id\r\n" +
+                      "            } catch { Write-Host \"   [CANH BAO] Loi tai EVKey: $($_.Exception.Message)\" -ForegroundColor DarkYellow; $hasPostError = $true }\r\n" +
                       "        } elseif ($viLocaleApps -contains $id) {\r\n" +
-                      "            & $wingetExe install --id $id --exact --silent --locale vi-VN --accept-package-agreements --accept-source-agreements\r\n" +
+                      "            & $wingetExe install --id $id --exact --source winget --silent --locale vi-VN --accept-package-agreements --accept-source-agreements\r\n" +
                       "            if ($LASTEXITCODE -ne 0) {\r\n" +
-                      "                & $wingetExe install --id $id --exact --silent --accept-package-agreements --accept-source-agreements\r\n" +
+                      "                & $wingetExe install --id $id --exact --source winget --silent --accept-package-agreements --accept-source-agreements\r\n" +
                       "            }\r\n" +
                       "            if ($LASTEXITCODE -ne 0) { Write-Host \"   [CANH BAO] Cai $id tra ve ma $LASTEXITCODE\" -ForegroundColor DarkYellow; $hasPostError = $true }\r\n" +
                       "        } else {\r\n" +
-                      "            & $wingetExe install --id $id --exact --silent --accept-package-agreements --accept-source-agreements\r\n" +
+                      "            & $wingetExe install --id $id --exact --source winget --silent --accept-package-agreements --accept-source-agreements\r\n" +
                       "            if ($LASTEXITCODE -ne 0) { Write-Host \"   [CANH BAO] Cai $id tra ve ma $LASTEXITCODE\" -ForegroundColor DarkYellow; $hasPostError = $true }\r\n" +
                       "        }\r\n" +
                       "        if ($id -eq 'Google.Chrome') {\r\n" +
                       "            $chromePol = 'HKLM:\\SOFTWARE\\Policies\\Google\\Chrome'\r\n" +
                       "            if (-not (Test-Path $chromePol)) { New-Item -Path $chromePol -Force | Out-Null }\r\n" +
                       "            New-ItemProperty -Path $chromePol -Name 'ApplicationLocaleValue' -Value 'vi' -PropertyType String -Force | Out-Null\r\n" +
+                      "        } elseif ($id -eq 'RARLab.WinRAR' -and $LASTEXITCODE -eq 0) {\r\n" +
+                      "            $rarKey = @'\r\n" +
+                      ImePresetConfig.WinRarLicenseKeyContent.TrimEnd() + "\r\n" +
+                      "'@\r\n" +
+                      "            foreach ($rarDir in @((Join-Path $env:ProgramFiles 'WinRAR'), (Join-Path ${env:ProgramFiles(x86)} 'WinRAR'))) {\r\n" +
+                      "                if ($rarDir -and (Test-Path $rarDir)) {\r\n" +
+                      "                    [System.IO.File]::WriteAllText((Join-Path $rarDir 'rarreg.key'), $rarKey, (New-Object System.Text.UTF8Encoding($false)))\r\n" +
+                      "                }\r\n" +
+                      "            }\r\n" +
                       "        }\r\n" +
                       "    }\r\n" +
                       "}\r\n"

@@ -44,7 +44,9 @@ public sealed record BasicAppDefinition(
     string WingetId,
     string DisplayName,
     string Category,
-    bool DefaultSelected);
+    bool DefaultSelected,
+    string IconGlyph = "\uE74C",
+    string IconColorHex = "#2563EB");
 
 public sealed record OfficeInstallPlan(
     bool Enabled,
