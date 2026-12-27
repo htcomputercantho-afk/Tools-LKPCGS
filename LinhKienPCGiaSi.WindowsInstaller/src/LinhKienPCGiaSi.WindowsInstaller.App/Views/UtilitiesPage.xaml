@@ -157,7 +157,7 @@
                                 <StackPanel Grid.Column="0" Spacing="4">
                                     <StackPanel Orientation="Horizontal" Spacing="10">
                                         <TextBlock Style="{StaticResource LabelTextStyle}" Text="Bước 1: Kiểm tra Tamper Protection (bắt buộc tắt trước)" />
-                                        <ContentControl Style="{StaticResource BadgeWarningStyle}" Visibility="{x:Bind ViewModel.TamperOnVisibility, Mode=OneWay}" Content="Đang Bật (Đang khóa Bước 2)" />
+                                        <ContentControl Style="{StaticResource BadgeErrorStyle}" Visibility="{x:Bind ViewModel.TamperOnVisibility, Mode=OneWay}" Content="Đang Bật (Đang khóa Bước 2)" />
                                         <ContentControl Style="{StaticResource BadgeSuccessStyle}" Visibility="{x:Bind ViewModel.TamperOffVisibility, Mode=OneWay}" Content="Đã Tắt (Sẵn sàng)" />
                                     </StackPanel>
                                     <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind ViewModel.TamperStatusText, Mode=OneWay}" TextWrapping="Wrap" />
@@ -204,6 +204,78 @@
                                     Content="Bật lại Defender" />
                             </StackPanel>
                         </Grid>
+                    </StackPanel>
+                </Border>
+                </ContentControl>
+
+                <!-- 4. Optimize Unnecessary Background Services -->
+                <ContentControl
+                    HorizontalContentAlignment="Stretch"
+                    IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
+                    IsHitTestVisible="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
+                    Opacity="{x:Bind ViewModel.BusyDimOpacity, Mode=OneWay}">
+                <Border Style="{StaticResource CardStyle}" Padding="24">
+                    <StackPanel Spacing="{StaticResource Spacing16}">
+                        <Grid ColumnSpacing="{StaticResource Spacing16}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Tối ưu Service chạy nền không cần thiết" />
+                                    <ContentControl Style="{StaticResource BadgeSuccessStyle}" Visibility="{x:Bind ViewModel.ServicesOptimizedVisibility, Mode=OneWay}" Content="Đã Tối Ưu" />
+                                    <ContentControl Style="{StaticResource BadgeInfoStyle}" Visibility="{x:Bind ViewModel.ServicesDefaultVisibility, Mode=OneWay}" Content="Chưa Tối Ưu" />
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource BodySmallTextStyle}" Text="{x:Bind ViewModel.ServicesStatusText, Mode=OneWay}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Tắt an toàn Telemetry (DiagTrack), báo cáo lỗi (WerSvc), bản đồ nền, Retail Demo, Fax, Remote Registry và SysMain (chỉ khi ổ C: là SSD). Không ảnh hưởng máy in, mạng, âm thanh hay Store." TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Button
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    IsEnabled="{x:Bind ViewModel.CanOptimizeServices, Mode=OneWay}"
+                                    Command="{x:Bind ViewModel.OptimizeServicesCommand}"
+                                    Content="Tối ưu Service" />
+                                <Button
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    IsEnabled="{x:Bind ViewModel.CanRestoreServices, Mode=OneWay}"
+                                    Command="{x:Bind ViewModel.RestoreDefaultServicesCommand}"
+                                    Content="Khôi phục mặc định" />
+                            </StackPanel>
+                        </Grid>
+
+                        <ItemsRepeater ItemsSource="{x:Bind ViewModel.Services}">
+                            <ItemsRepeater.Layout>
+                                <UniformGridLayout MinItemWidth="300" MinRowSpacing="8" MinColumnSpacing="10" ItemsStretch="Fill" />
+                            </ItemsRepeater.Layout>
+                            <ItemsRepeater.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ServiceStatusItem">
+                                    <Border
+                                        Background="{ThemeResource SurfaceSecondaryBrush}"
+                                        BorderBrush="{ThemeResource BorderSubtleBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="{StaticResource RadiusMedium}"
+                                        Padding="12,8">
+                                        <Grid ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
+                                                <TextBlock Style="{StaticResource BodySmallTextStyle}" FontWeight="SemiBold" Text="{x:Bind ServiceName}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind DisplayName}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <ContentControl Style="{StaticResource BadgeSuccessStyle}" Visibility="{x:Bind DisabledBadgeVisibility}" Content="Đã tắt" />
+                                                <ContentControl Style="{StaticResource BadgeInfoStyle}" Visibility="{x:Bind ActiveBadgeVisibility}" Content="Đang bật" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsRepeater.ItemTemplate>
+                        </ItemsRepeater>
                     </StackPanel>
                 </Border>
                 </ContentControl>

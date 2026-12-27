@@ -71,9 +71,25 @@ public static class WindowsDebloatCatalog
         {
             var arrayLiteral = string.Join(", ", patterns.Select(p => $"'*{p.Replace("'", "''")}*'"));
             sb.AppendLine($"$bloatPatterns = @({arrayLiteral})");
-            sb.AppendLine("foreach ($pat in $bloatPatterns) {");
-            sb.AppendLine("    Get-AppxPackage -AllUsers -Name $pat -ErrorAction SilentlyContinue | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue");
-            sb.AppendLine("    Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like $pat } | Remove-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Out-Null");
+            sb.AppendLine("$provApps = @(Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue)");
+            sb.AppendLine("foreach ($prov in $provApps) {");
+            sb.AppendLine("    foreach ($pat in $bloatPatterns) {");
+            sb.AppendLine("        if ($prov.DisplayName -like $pat -or $prov.PackageName -like $pat) {");
+            sb.AppendLine("            Remove-AppxProvisionedPackage -Online -PackageName $prov.PackageName -ErrorAction SilentlyContinue | Out-Null");
+            sb.AppendLine("            break");
+            sb.AppendLine("        }");
+            sb.AppendLine("    }");
+            sb.AppendLine("}");
+            sb.AppendLine("foreach ($pass in 1..2) {");
+            sb.AppendLine("    $userAppx = @(Get-AppxPackage -ErrorAction SilentlyContinue)");
+            sb.AppendLine("    $allAppx = @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue)");
+            sb.AppendLine("    $removedAny = $false");
+            sb.AppendLine("    foreach ($pat in $bloatPatterns) {");
+            sb.AppendLine("        $userAppx | Where-Object { $_.Name -like $pat } | ForEach-Object { $removedAny = $true; Remove-AppxPackage -Package $_.PackageFullName -ErrorAction SilentlyContinue }");
+            sb.AppendLine("        $allAppx | Where-Object { $_.Name -like $pat } | ForEach-Object { $removedAny = $true; Remove-AppxPackage -Package $_.PackageFullName -AllUsers -ErrorAction SilentlyContinue }");
+            sb.AppendLine("    }");
+            sb.AppendLine("    if (-not $removedAny) { break }");
+            sb.AppendLine("    Start-Sleep -Milliseconds 600");
             sb.AppendLine("}");
         }
 

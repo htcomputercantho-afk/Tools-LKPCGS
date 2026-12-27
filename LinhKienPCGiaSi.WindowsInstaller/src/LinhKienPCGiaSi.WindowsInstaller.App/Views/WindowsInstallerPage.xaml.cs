@@ -272,6 +272,10 @@ public sealed partial class WindowsInstallerPage : Page
         {
             extras.Add("Tắt BitLocker");
         }
+        if (ViewModel.BypassWin11Requirements)
+        {
+            extras.Add("Bypass Win 11 (TPM/Secure Boot)");
+        }
         if (selectedApps.Count > 0)
         {
             extras.Add($"Cài {selectedApps.Count} app ({string.Join(", ", selectedApps)})");

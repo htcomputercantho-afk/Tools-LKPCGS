@@ -114,6 +114,7 @@ public static class WindowsTweaksBuilder
         Set-RegValue 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' 'VerifiedAndReputablePolicyState' 0
         if (Test-Path "$env:SystemRoot\System32\citool.exe") { Start-Process -FilePath "$env:SystemRoot\System32\citool.exe" -ArgumentList '--refresh' -WindowStyle Hidden -ErrorAction SilentlyContinue }
 
+        """ + ServiceOptimizationCatalog.BuildPowerShellDisableBlock() + """
         # Refresh Explorer so Taskbar/Desktop icons reflect changes immediately
         Stop-Process -Name 'explorer' -Force -ErrorAction SilentlyContinue
         """;

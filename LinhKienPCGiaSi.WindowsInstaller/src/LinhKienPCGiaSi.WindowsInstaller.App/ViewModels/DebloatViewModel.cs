@@ -236,6 +236,7 @@ public sealed partial class DebloatViewModel : ObservableObject
                 }
             }
 
+            await Task.Delay(500);
             await ScanBloatwareCoreAsync();
             NotificationTitle = "Dọn dẹp hoàn tất";
             NotificationMessage = $"Đã gỡ {selectedPatterns.Count} app rác được chọn{(disableAds ? " và tắt tự tải app quảng cáo nền" : string.Empty)}.";

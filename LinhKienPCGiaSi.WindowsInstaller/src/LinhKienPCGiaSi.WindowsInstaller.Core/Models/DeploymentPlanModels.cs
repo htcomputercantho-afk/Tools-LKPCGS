@@ -78,7 +78,8 @@ public sealed record DeploymentPlan(
     OfficeInstallPlan? Office = null,
     UnattendOobePlan? UnattendOobe = null,
     bool ApplyTechnicianTweaks = true,
-    bool RemoveBloatware = true);
+    bool RemoveBloatware = true,
+    bool BypassWin11Requirements = false);
 
 public sealed record StagingPreparationResult(
     string StagingFolder,

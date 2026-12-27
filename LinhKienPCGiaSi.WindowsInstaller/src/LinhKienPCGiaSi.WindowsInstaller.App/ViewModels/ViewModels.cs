@@ -190,7 +190,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         ShowAdvancedDriveConfig = false;
         SaveStatusText = "Đã khôi phục về kho ISO mặc định nội bộ.";
         _logger.LogInformation("Đã khôi phục kho Google Drive về mặc định nội bộ.");
-        ShowNotification("Đã khôi phục mặc định", SaveStatusText, InfoBarSeverity.Informational);
+        ShowNotification("Đã khôi phục mặc định", SaveStatusText, InfoBarSeverity.Success);
     }
 
     [RelayCommand]
@@ -417,7 +417,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             UpdateStatusText = $"Không kiểm tra được cập nhật: {ex.Message}";
             _logger.LogWarning(ex, "Kiểm tra cập nhật online thất bại.");
-            ShowNotification("Lỗi kiểm tra cập nhật", ex.Message, InfoBarSeverity.Warning);
+            ShowNotification("Lỗi kiểm tra cập nhật", ex.Message, InfoBarSeverity.Error);
         }
         finally
         {

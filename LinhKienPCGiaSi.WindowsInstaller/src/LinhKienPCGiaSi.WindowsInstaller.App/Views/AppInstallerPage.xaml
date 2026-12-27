@@ -74,12 +74,18 @@
                                             </Grid.ColumnDefinitions>
                                             <CheckBox
                                                 Grid.Column="0"
+                                                HorizontalAlignment="Stretch"
                                                 VerticalAlignment="Center"
                                                 Style="{StaticResource AppCheckBoxStyle}"
                                                 IsEnabled="{x:Bind CanSelect, Mode=OneWay}"
                                                 IsChecked="{x:Bind IsSelected, Mode=TwoWay}">
-                                                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                                <Grid ColumnSpacing="10" VerticalAlignment="Center">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
                                                     <Border
+                                                        Grid.Column="0"
                                                         Width="26"
                                                         Height="26"
                                                         CornerRadius="6"
@@ -94,10 +100,11 @@
                                                             VerticalAlignment="Center" />
                                                     </Border>
                                                     <TextBlock
+                                                        Grid.Column="1"
                                                         Text="{x:Bind DisplayName}"
                                                         TextWrapping="Wrap"
                                                         VerticalAlignment="Center" />
-                                                </StackPanel>
+                                                </Grid>
                                             </CheckBox>
                                             <ContentControl
                                                 Grid.Column="1"

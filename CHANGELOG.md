@@ -2,6 +2,13 @@
 
 Tất cả các thay đổi nổi bật của **Tools LKPCGS (Linh Kiện PC Giá Sỉ Windows Installer)** được ghi nhận tại đây.
 
+## [0.1.11] - 2026-12-27
+- Tich hop tinh nang Bypass kiem tra phan cung Windows 11 (TPM 2.0, Secure Boot, RAM, CPU) vao offline SYSTEM hive; tu dong kiem tra phan cung de tu dong tich/bo tich.
+- Bo tu dong tich mac dinh muc sao luu & phuc hoi Driver khi cai Windows moi.
+- Chuan hoa mau sac thong bao toan he thong (Xanh duong: thong tin, Xanh la: hoan thanh, Vang: canh bao, Do: loi/can xu ly).
+- Sua loi don app rac tren Windows 10 phai chay 2 lan moi xoa het.
+- Bo sung tinh nang Toi uu Service chay nen khong can thiet vao tinh chinh sau cai Win va menu Tien ich (kem nut Khoi phuc mac dinh).
+
 ## [0.1.10] - 2026-12-27
 - Khac phuc triet de loi cat chu va de chu khi thu nho cua so o cac trang Cai dat Windows, Cai ung dung, Don app rac, Dashboard va Cai dat (chia cot Grid * / Auto va bat TextWrapping).
 

@@ -488,12 +488,13 @@ public sealed partial class AppInstallerViewModel : ObservableObject
             var fxExit = await RunProcessAsync("DISM.exe", [
                 "/Online", "/Enable-Feature", "/FeatureName:NetFx3", "/All", "/NoRestart", "/Quiet"
             ]);
-            if (fxExit == 0)
+            if (fxExit is 0 or 3010)
             {
                 successCount++;
             }
             else
             {
+                _logger.LogWarning("Bật .NET Framework 3.5 trả về mã lỗi {Code}.", fxExit);
                 errorCount++;
             }
         }

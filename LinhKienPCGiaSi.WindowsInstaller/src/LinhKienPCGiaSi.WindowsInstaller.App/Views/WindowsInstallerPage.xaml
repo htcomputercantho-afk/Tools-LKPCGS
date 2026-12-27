@@ -761,17 +761,23 @@
                             <Border Background="{ThemeResource SurfaceSecondaryBrush}" BorderBrush="{ThemeResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusMedium}" Padding="12">
                                 <ItemsRepeater ItemsSource="{x:Bind ViewModel.BasicApps}">
                                     <ItemsRepeater.Layout>
-                                        <UniformGridLayout MinItemWidth="240" MinRowSpacing="4" MinColumnSpacing="12" ItemsStretch="Fill" />
+                                        <UniformGridLayout MinItemWidth="290" MinRowSpacing="8" MinColumnSpacing="12" ItemsStretch="Fill" />
                                     </ItemsRepeater.Layout>
                                     <ItemsRepeater.ItemTemplate>
                                         <DataTemplate x:DataType="vm:SelectableBasicAppItem">
                                             <CheckBox
                                                 Style="{StaticResource AppCheckBoxStyle}"
+                                                HorizontalAlignment="Stretch"
                                                 IsChecked="{x:Bind IsSelected, Mode=TwoWay}">
-                                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                <Grid ColumnSpacing="8" VerticalAlignment="Center">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
                                                     <Border
-                                                        Width="20"
-                                                        Height="20"
+                                                        Grid.Column="0"
+                                                        Width="22"
+                                                        Height="22"
                                                         CornerRadius="5"
                                                         Background="{x:Bind IconBrush}"
                                                         VerticalAlignment="Center">
@@ -783,9 +789,11 @@
                                                             HorizontalAlignment="Center"
                                                             VerticalAlignment="Center" />
                                                     </Border>
-                                                    <TextBlock Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource TextPrimaryBrush}" FontWeight="SemiBold" Text="{x:Bind DisplayName}" VerticalAlignment="Center" />
-                                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind Category}" VerticalAlignment="Center" />
-                                                </StackPanel>
+                                                    <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                                        <TextBlock Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource TextPrimaryBrush}" FontWeight="SemiBold" Text="{x:Bind DisplayName}" TextWrapping="Wrap" />
+                                                        <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind Category}" TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                </Grid>
                                             </CheckBox>
                                         </DataTemplate>
                                     </ItemsRepeater.ItemTemplate>
@@ -887,26 +895,62 @@
                         <StackPanel Spacing="{StaticResource Spacing8}" IsHitTestVisible="{x:Bind ViewModel.IsNotPreparing, Mode=OneWay}" Opacity="{x:Bind ViewModel.PreparingDimOpacity, Mode=OneWay}">
                             <CheckBox
                                 Style="{StaticResource AppCheckBoxStyle}"
-                                IsChecked="{x:Bind ViewModel.ApplyTechnicianTweaks, Mode=TwoWay}"
-                                Content="Áp dụng bộ tinh chỉnh Windows chuẩn kỹ thuật (Giao diện, Hiệu năng, Pagefile 4–8 GB, UAC, Gỡ OneDrive, Smart App Control Off)" />
+                                IsChecked="{x:Bind ViewModel.ApplyTechnicianTweaks, Mode=TwoWay}">
+                                <TextBlock Text="Áp dụng bộ tinh chỉnh Windows chuẩn kỹ thuật (Giao diện, Hiệu năng, Pagefile 4–8 GB, UAC, Gỡ OneDrive, Smart App Control Off, Tối ưu Service)" TextWrapping="Wrap" />
+                            </CheckBox>
                             <CheckBox
                                 Style="{StaticResource AppCheckBoxStyle}"
-                                IsChecked="{x:Bind ViewModel.RemoveBloatware, Mode=TwoWay}"
-                                Content="Tự động gỡ app rác / quảng cáo chạy nền (TikTok, Bing, Copilot, Clipchamp...) &amp; chặn tự tải lại" />
-                            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Spacing8}">
+                                IsChecked="{x:Bind ViewModel.RemoveBloatware, Mode=TwoWay}">
+                                <TextBlock Text="Tự động gỡ app rác / quảng cáo chạy nền (TikTok, Bing, Copilot, Clipchamp...) &amp; chặn tự tải lại" TextWrapping="Wrap" />
+                            </CheckBox>
+                            <Grid ColumnSpacing="{StaticResource Spacing8}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
                                 <CheckBox
+                                    Grid.Column="0"
                                     Style="{StaticResource AppCheckBoxStyle}"
-                                    IsChecked="{x:Bind ViewModel.AutoBackupAndRestoreDrivers, Mode=TwoWay}"
-                                    Content="Tự động sao lưu toàn bộ Driver hiện tại của máy và phục hồi vào Windows mới" />
+                                    IsChecked="{x:Bind ViewModel.AutoBackupAndRestoreDrivers, Mode=TwoWay}">
+                                    <TextBlock Text="Tự động sao lưu toàn bộ Driver hiện tại của máy và phục hồi vào Windows mới" TextWrapping="Wrap" />
+                                </CheckBox>
                                 <ContentControl
+                                    Grid.Column="1"
                                     VerticalAlignment="Center"
                                     Style="{StaticResource BadgeInfoStyle}"
                                     Content="{x:Bind ViewModel.EstimatedDriverBackupSizeText, Mode=OneWay}" />
-                            </StackPanel>
+                            </Grid>
                             <CheckBox
                                 Style="{StaticResource AppCheckBoxStyle}"
-                                IsChecked="{x:Bind ViewModel.AutoDisableBitLocker, Mode=TwoWay}"
-                                Content="Tự động kiểm tra và tắt BitLocker trước khi chuyển vào WinPE" />
+                                IsChecked="{x:Bind ViewModel.AutoDisableBitLocker, Mode=TwoWay}">
+                                <TextBlock Text="Tự động kiểm tra và tắt BitLocker trước khi chuyển vào WinPE" TextWrapping="Wrap" />
+                            </CheckBox>
+                            <Grid ColumnSpacing="{StaticResource Spacing8}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox
+                                    Grid.Column="0"
+                                    Style="{StaticResource AppCheckBoxStyle}"
+                                    IsChecked="{x:Bind ViewModel.BypassWin11Requirements, Mode=TwoWay}">
+                                    <TextBlock Text="Bypass kiểm tra phần cứng Windows 11 (TPM 2.0, Secure Boot, RAM, CPU) cho máy không hỗ trợ" TextWrapping="Wrap" />
+                                </CheckBox>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <ContentControl
+                                        Style="{StaticResource BadgeInfoStyle}"
+                                        Visibility="{x:Bind ViewModel.Win11CheckingVisibility, Mode=OneWay}"
+                                        Content="{x:Bind ViewModel.Win11HardwareCheckBadgeText, Mode=OneWay}" />
+                                    <ContentControl
+                                        Style="{StaticResource BadgeSuccessStyle}"
+                                        Visibility="{x:Bind ViewModel.Win11SupportedVisibility, Mode=OneWay}"
+                                        Content="{x:Bind ViewModel.Win11HardwareCheckBadgeText, Mode=OneWay}" />
+                                    <ContentControl
+                                        Style="{StaticResource BadgeWarningStyle}"
+                                        Visibility="{x:Bind ViewModel.Win11UnsupportedVisibility, Mode=OneWay}"
+                                        Content="{x:Bind ViewModel.Win11HardwareCheckBadgeText, Mode=OneWay}" />
+                                </StackPanel>
+                            </Grid>
                         </StackPanel>
 
                         <StackPanel Orientation="Horizontal" Spacing="{StaticResource Spacing12}">

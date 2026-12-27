@@ -218,6 +218,11 @@ public sealed class WinPeDeploymentRunner(
             return 8;
         }
 
+        if (plan.BypassWin11Requirements)
+        {
+            await InjectWin11BypassAsync(targetRoot, cancellationToken);
+        }
+
         if (plan.UnattendOobe is { Enabled: true })
         {
             var pantherDir = Path.Combine(targetRoot, "Windows", "Panther");
@@ -761,6 +766,50 @@ public sealed class WinPeDeploymentRunner(
         }
 
         return null;
+    }
+
+    private static async Task InjectWin11BypassAsync(string windowsRoot, CancellationToken cancellationToken)
+    {
+        var systemHive = Path.Combine(windowsRoot, "Windows", "System32", "config", "SYSTEM");
+        if (!File.Exists(systemHive))
+        {
+            return;
+        }
+
+        const string mountKey = @"HKLM\LKPCGS_OFFLINE_SYS";
+        Console.WriteLine("-> Dang nap Bypass Windows 11 (TPM 2.0 / Secure Boot / RAM / CPU) vao Windows moi...");
+        var loadCode = await RunToolAsync("reg.exe", ["load", mountKey, systemHive], cancellationToken);
+        if (loadCode != 0)
+        {
+            Console.WriteLine($"   [CANH BAO] Khong nap duoc offline SYSTEM hive (ma {loadCode}).");
+            return;
+        }
+
+        try
+        {
+            var labConfig = $@"{mountKey}\Setup\LabConfig";
+            string[] bypassNames =
+            [
+                "BypassTPMCheck",
+                "BypassSecureBootCheck",
+                "BypassRAMCheck",
+                "BypassCPUCheck",
+                "BypassStorageCheck",
+                "BypassDiskCheck",
+            ];
+            foreach (var name in bypassNames)
+            {
+                await RunToolAsync("reg.exe", ["add", labConfig, "/v", name, "/t", "REG_DWORD", "/d", "1", "/f"], cancellationToken);
+            }
+
+            var moSetup = $@"{mountKey}\Setup\MoSetup";
+            await RunToolAsync("reg.exe", ["add", moSetup, "/v", "AllowUpgradesWithUnsupportedTPMOrCPU", "/t", "REG_DWORD", "/d", "1", "/f"], cancellationToken);
+            Console.WriteLine("   -> [OK] Da ghi day du LabConfig Bypass vao Windows moi.");
+        }
+        finally
+        {
+            await RunToolAsync("reg.exe", ["unload", mountKey], cancellationToken);
+        }
     }
 
     private static async Task<int> RunToolAsync(string fileName, IReadOnlyList<string> args, CancellationToken cancellationToken)

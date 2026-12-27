@@ -341,6 +341,7 @@ public sealed partial class WindowsInstallerViewModel : ObservableObject
             new("O365ProPlusRetail", "Microsoft 365 Apps for Enterprise"),
         };
         SelectedOfficeEdition = OfficeEditions[1];
+        _ = Task.Run(DetectWin11HardwareCompatibilityAsync);
     }
 
     private static string ResolveDefaultDownloadFolder()
@@ -602,7 +603,7 @@ public sealed partial class WindowsInstallerViewModel : ObservableObject
     public partial string SummaryStagingText { get; set; } = "—";
 
     [ObservableProperty]
-    public partial bool AutoBackupAndRestoreDrivers { get; set; } = true;
+    public partial bool AutoBackupAndRestoreDrivers { get; set; } = false;
 
     [ObservableProperty]
     public partial string EstimatedDriverBackupSizeText { get; set; } = "Đang ước tính dung lượng...";
@@ -612,6 +613,33 @@ public sealed partial class WindowsInstallerViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool RemoveBloatware { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool BypassWin11Requirements { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Win11CheckingVisibility))]
+    [NotifyPropertyChangedFor(nameof(Win11SupportedVisibility))]
+    [NotifyPropertyChangedFor(nameof(Win11UnsupportedVisibility))]
+    public partial bool IsCheckingWin11Hardware { get; set; } = true;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Win11CheckingVisibility))]
+    [NotifyPropertyChangedFor(nameof(Win11SupportedVisibility))]
+    [NotifyPropertyChangedFor(nameof(Win11UnsupportedVisibility))]
+    public partial bool IsWin11HardwareSupported { get; set; }
+
+    public Visibility Win11CheckingVisibility =>
+        IsCheckingWin11Hardware ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility Win11SupportedVisibility =>
+        !IsCheckingWin11Hardware && IsWin11HardwareSupported ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility Win11UnsupportedVisibility =>
+        !IsCheckingWin11Hardware && !IsWin11HardwareSupported ? Visibility.Visible : Visibility.Collapsed;
+
+    [ObservableProperty]
+    public partial string Win11HardwareCheckBadgeText { get; set; } = "Đang kiểm tra TPM 2.0 & Secure Boot...";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanProceedToPreview))]
@@ -1281,6 +1309,73 @@ public sealed partial class WindowsInstallerViewModel : ObservableObject
                 string.IsNullOrWhiteSpace(WindowsAccountName) ? "User" : WindowsAccountName.Trim(),
                 AutoLogonFirstBoot),
             ApplyTechnicianTweaks: ApplyTechnicianTweaks,
-            RemoveBloatware: RemoveBloatware);
+            RemoveBloatware: RemoveBloatware,
+            BypassWin11Requirements: BypassWin11Requirements);
+    }
+
+    private Task DetectWin11HardwareCompatibilityAsync()
+    {
+        var hasSecureBoot = false;
+        var hasTpm20 = false;
+
+        try
+        {
+            using var sbKey = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State");
+            if (sbKey?.GetValue("UEFISecureBootEnabled") is int sbVal && sbVal == 1)
+            {
+                hasSecureBoot = true;
+            }
+        }
+        catch
+        {
+            hasSecureBoot = false;
+        }
+
+        try
+        {
+            using var searcher = new System.Management.ManagementObjectSearcher(
+                @"root\CIMV2\Security\MicrosoftTpm",
+                "SELECT SpecVersion, IsEnabled_InitialValue, IsActivated_InitialValue FROM Win32_Tpm");
+            foreach (var obj in searcher.Get())
+            {
+                var spec = obj["SpecVersion"]?.ToString() ?? string.Empty;
+                var enabled = obj["IsEnabled_InitialValue"] as bool? ?? false;
+                var activated = obj["IsActivated_InitialValue"] as bool? ?? false;
+                if (enabled && activated && spec.StartsWith("2.0", StringComparison.OrdinalIgnoreCase))
+                {
+                    hasTpm20 = true;
+                    break;
+                }
+            }
+        }
+        catch
+        {
+            hasTpm20 = false;
+        }
+
+        var missing = new List<string>();
+        if (!hasTpm20)
+        {
+            missing.Add("TPM 2.0");
+        }
+        if (!hasSecureBoot)
+        {
+            missing.Add("Secure Boot");
+        }
+
+        var supported = missing.Count == 0;
+        var badge = supported
+            ? "Phần cứng hỗ trợ chuẩn Win 11 (TPM 2.0 + Secure Boot)"
+            : $"Thiếu {string.Join(" & ", missing)} — đã tự bật Bypass";
+
+        _dispatcher.Post(() =>
+        {
+            IsWin11HardwareSupported = supported;
+            IsCheckingWin11Hardware = false;
+            BypassWin11Requirements = !supported;
+            Win11HardwareCheckBadgeText = badge;
+        });
+
+        return Task.CompletedTask;
     }
 }

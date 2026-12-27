@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LinhKienPCGiaSi.WindowsInstaller.App.Services;
 using LinhKienPCGiaSi.WindowsInstaller.Core.Interfaces;
+using LinhKienPCGiaSi.WindowsInstaller.Core.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -33,6 +34,22 @@ public sealed partial class BitLockerDriveItem : ObservableObject
     public Visibility CleanVisibility => IsEncrypted ? Visibility.Collapsed : Visibility.Visible;
 }
 
+public sealed class ServiceStatusItem
+{
+    public ServiceStatusItem(string serviceName, string displayName, bool isDisabled)
+    {
+        ServiceName = serviceName;
+        DisplayName = displayName;
+        IsDisabled = isDisabled;
+    }
+
+    public string ServiceName { get; }
+    public string DisplayName { get; }
+    public bool IsDisabled { get; }
+    public Visibility DisabledBadgeVisibility => IsDisabled ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility ActiveBadgeVisibility => IsDisabled ? Visibility.Collapsed : Visibility.Visible;
+}
+
 public sealed partial class UtilitiesViewModel : ObservableObject
 {
     private readonly IBitLockerService _bitLocker;
@@ -57,6 +74,8 @@ public sealed partial class UtilitiesViewModel : ObservableObject
 
     public ObservableCollection<BitLockerDriveItem> Drives { get; } = [];
 
+    public ObservableCollection<ServiceStatusItem> Services { get; } = [];
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotBusy))]
     [NotifyPropertyChangedFor(nameof(BusyDimOpacity))]
@@ -64,6 +83,8 @@ public sealed partial class UtilitiesViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(CanEnableWindowsUpdate))]
     [NotifyPropertyChangedFor(nameof(CanDisableDefender))]
     [NotifyPropertyChangedFor(nameof(CanEnableDefender))]
+    [NotifyPropertyChangedFor(nameof(CanOptimizeServices))]
+    [NotifyPropertyChangedFor(nameof(CanRestoreServices))]
     [NotifyPropertyChangedFor(nameof(ProgressVisibility))]
     public partial bool IsBusy { get; set; }
 
@@ -121,6 +142,25 @@ public sealed partial class UtilitiesViewModel : ObservableObject
     public partial string TamperStatusText { get; set; } = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ServicesOptimizedVisibility))]
+    [NotifyPropertyChangedFor(nameof(ServicesDefaultVisibility))]
+    [NotifyPropertyChangedFor(nameof(CanOptimizeServices))]
+    [NotifyPropertyChangedFor(nameof(CanRestoreServices))]
+    public partial bool AreServicesOptimized { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanRestoreServices))]
+    public partial bool HasAnyOptimizedService { get; set; }
+
+    public Visibility ServicesOptimizedVisibility => AreServicesOptimized ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility ServicesDefaultVisibility => AreServicesOptimized ? Visibility.Collapsed : Visibility.Visible;
+    public bool CanOptimizeServices => IsNotBusy && !AreServicesOptimized;
+    public bool CanRestoreServices => IsNotBusy && HasAnyOptimizedService;
+
+    [ObservableProperty]
+    public partial string ServicesStatusText { get; set; } = "Đang kiểm tra trạng thái các service...";
+
+    [ObservableProperty]
     public partial bool IsNotificationOpen { get; set; }
 
     [ObservableProperty]
@@ -152,6 +192,7 @@ public sealed partial class UtilitiesViewModel : ObservableObject
         await RefreshBitLockerAsync();
         RefreshWindowsUpdateStatus();
         RefreshDefenderStatus();
+        RefreshServicesStatus();
     }
 
     private async Task RefreshBitLockerAsync()
@@ -372,7 +413,7 @@ public sealed partial class UtilitiesViewModel : ObservableObject
             });
 
             RefreshWindowsUpdateStatus();
-            ShowNotification("Đã bật lại Windows Update", "Windows Update đã trở về trạng thái hoạt động bình thường.", InfoBarSeverity.Informational);
+            ShowNotification("Đã bật lại Windows Update", "Windows Update đã trở về trạng thái hoạt động bình thường.", InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
@@ -578,11 +619,131 @@ public sealed partial class UtilitiesViewModel : ObservableObject
             });
 
             RefreshDefenderStatus();
-            ShowNotification("Đã bật lại Windows Defender", "Windows Defender đã được khôi phục bảo vệ thời gian thực.", InfoBarSeverity.Informational);
+            ShowNotification("Đã bật lại Windows Defender", "Windows Defender đã được khôi phục bảo vệ thời gian thực.", InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
             ShowNotification("Lỗi bật Defender", ex.Message, InfoBarSeverity.Error);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void RefreshServicesStatus()
+    {
+        Services.Clear();
+        var total = 0;
+        var disabled = 0;
+        foreach (var svc in ServiceOptimizationCatalog.SafeServices)
+        {
+            var start = ReadDword(RegistryHive.LocalMachine, $@"SYSTEM\CurrentControlSet\Services\{svc.ServiceName}", "Start");
+            if (start is null)
+            {
+                continue;
+            }
+
+            total++;
+            var isOff = start == 4;
+            if (isOff)
+            {
+                disabled++;
+            }
+
+            Services.Add(new ServiceStatusItem(svc.ServiceName, svc.DisplayName, isOff));
+        }
+
+        HasAnyOptimizedService = disabled > 0;
+        AreServicesOptimized = total > 0 && disabled == total;
+        ServicesStatusText = total == 0
+            ? "Không tìm thấy service nào trong danh sách cần tối ưu."
+            : AreServicesOptimized
+                ? $"Đã tắt tối ưu toàn bộ {disabled}/{total} service chạy nền không cần thiết."
+                : $"Đang hoạt động {total - disabled}/{total} service chạy nền (đã tối ưu {disabled}/{total}).";
+    }
+
+    [RelayCommand]
+    private async Task OptimizeServicesAsync()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            await Task.Run(() =>
+            {
+                var psScript = ServiceOptimizationCatalog.BuildPowerShellDisableBlock();
+                var tempPs1 = Path.Combine(Path.GetTempPath(), $"lkpcgs-svc-{Guid.NewGuid():N}.ps1");
+                File.WriteAllText(tempPs1, psScript);
+                try
+                {
+                    RunCmd("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -File \"{tempPs1}\"");
+                }
+                finally
+                {
+                    if (File.Exists(tempPs1))
+                    {
+                        File.Delete(tempPs1);
+                    }
+                }
+            });
+
+            RefreshServicesStatus();
+            ShowNotification(
+                "Đã tối ưu Service chạy nền",
+                "Đã tắt các dịch vụ Telemetry, báo cáo lỗi, bản đồ nền, Fax, Remote Registry (và SysMain nếu dùng SSD).",
+                InfoBarSeverity.Success);
+        }
+        catch (Exception ex)
+        {
+            ShowNotification("Lỗi tối ưu Service", ex.Message, InfoBarSeverity.Error);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task RestoreDefaultServicesAsync()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            await Task.Run(() =>
+            {
+                foreach (var svc in ServiceOptimizationCatalog.SafeServices)
+                {
+                    var mode = svc.DefaultStartMode == 2 ? "auto" : "demand";
+                    RunCmd("sc.exe", $"config \"{svc.ServiceName}\" start= {mode}");
+                    if (svc.DefaultStartMode == 2)
+                    {
+                        RunCmd("sc.exe", $"start \"{svc.ServiceName}\"");
+                    }
+                }
+
+                RunCmd("sc.exe", "config \"SysMain\" start= auto");
+                RunCmd("sc.exe", "start \"SysMain\"");
+            });
+
+            RefreshServicesStatus();
+            ShowNotification(
+                "Đã khôi phục Service mặc định",
+                "Các service đã được đưa về trạng thái khởi động mặc định của Windows.",
+                InfoBarSeverity.Success);
+        }
+        catch (Exception ex)
+        {
+            ShowNotification("Lỗi khôi phục Service", ex.Message, InfoBarSeverity.Error);
         }
         finally
         {
