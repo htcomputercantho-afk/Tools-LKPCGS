@@ -108,18 +108,29 @@ public sealed class GitHubAppUpdateService : IAppUpdateService
 
         if (root.TryGetProperty("assets", out var assetsEl) && assetsEl.ValueKind == JsonValueKind.Array)
         {
+            var runningExe = Path.GetFileNameWithoutExtension(Environment.ProcessPath) ?? "Tools-LKPCGS";
+            var wantPeAsset = runningExe.Contains("-PE", StringComparison.OrdinalIgnoreCase);
+
             foreach (var asset in assetsEl.EnumerateArray())
             {
                 var name = asset.TryGetProperty("name", out var nEl) ? nEl.GetString() ?? string.Empty : string.Empty;
-                if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
                 {
-                    downloadUrl = asset.TryGetProperty("browser_download_url", out var uEl) ? uEl.GetString() ?? string.Empty : string.Empty;
-                    assetSize = asset.TryGetProperty("size", out var sEl) ? sEl.GetInt64() : 0;
-                    if (name.Contains("Tools-LKPCGS", StringComparison.OrdinalIgnoreCase) ||
-                        name.Contains("Tools LKPCGS", StringComparison.OrdinalIgnoreCase))
-                    {
-                        break;
-                    }
+                    continue;
+                }
+
+                var isPeAsset = name.Contains("-PE", StringComparison.OrdinalIgnoreCase);
+                if (wantPeAsset != isPeAsset)
+                {
+                    continue;
+                }
+
+                downloadUrl = asset.TryGetProperty("browser_download_url", out var uEl) ? uEl.GetString() ?? string.Empty : string.Empty;
+                assetSize = asset.TryGetProperty("size", out var sEl) ? sEl.GetInt64() : 0;
+                if (name.Contains("Tools-LKPCGS", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("Tools LKPCGS", StringComparison.OrdinalIgnoreCase))
+                {
+                    break;
                 }
             }
         }

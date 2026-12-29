@@ -143,6 +143,60 @@ public sealed partial class WindowsInstallerPage : Page
         }
     }
 
+    private void OnPartitionRepeaterSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (sender is not ItemsRepeater repeater ||
+            repeater.Layout is not UniformGridLayout layout ||
+            repeater.ItemsSource is not System.Collections.ICollection items ||
+            items.Count == 0 ||
+            e.NewSize.Width <= 0)
+        {
+            return;
+        }
+
+        var count = items.Count;
+        var spacing = layout.MinColumnSpacing;
+        var ideal = (e.NewSize.Width - Math.Max(0, count - 1) * spacing - 8) / count;
+        layout.MinItemWidth = Math.Max(180, Math.Floor(ideal));
+    }
+
+    private void OnProportionalBarSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (sender is not ItemsRepeater repeater ||
+            repeater.ItemsSource is not System.Collections.Generic.IReadOnlyList<ViewModels.InstallerPartitionItem> parts ||
+            parts.Count == 0 ||
+            e.NewSize.Width <= 0)
+        {
+            return;
+        }
+
+        const double gap = 2.0;
+        var usableWidth = Math.Max(20.0, e.NewSize.Width - Math.Max(0, parts.Count - 1) * gap);
+        var totalBytes = Math.Max(1.0, parts.Sum(p => (double)Math.Max(1L, p.SizeBytes)));
+
+        var widths = new double[parts.Count];
+        var used = 0.0;
+        var maxIdx = 0;
+        for (var i = 0; i < parts.Count; i++)
+        {
+            if (parts[i].SizeBytes > parts[maxIdx].SizeBytes)
+            {
+                maxIdx = i;
+            }
+
+            var w = Math.Max(8.0, Math.Floor(usableWidth * (parts[i].SizeBytes / totalBytes)));
+            widths[i] = w;
+            used += w;
+        }
+
+        // Give any remainder or take overflow from the largest partition so the bar fills 100%.
+        widths[maxIdx] = Math.Max(8.0, widths[maxIdx] + (usableWidth - used));
+        for (var i = 0; i < parts.Count; i++)
+        {
+            parts[i].ProportionalBarWidth = widths[i];
+        }
+    }
+
     private async void OnStartWinPeDeployClick(object sender, RoutedEventArgs e)
     {
         var confirmDialog = new ContentDialog

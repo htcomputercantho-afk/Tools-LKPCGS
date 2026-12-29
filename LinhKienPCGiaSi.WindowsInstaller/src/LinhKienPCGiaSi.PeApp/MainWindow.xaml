@@ -1,0 +1,342 @@
+<Window x:Class="LinhKienPCGiaSi.PeApp.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Tools LKPCGS - WinPE Rescue &amp; Installer"
+        Width="1120" Height="760" MinWidth="860" MinHeight="620"
+        WindowStartupLocation="CenterScreen"
+        Background="#F8FAFC">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Style="{StaticResource CardBorder}" Margin="0,0,0,12" Padding="14,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="LINH KIỆN PC GIÁ SỈ — WINPE INSTALLER &amp; RESCUE" FontSize="16" FontWeight="Bold" Foreground="#0F172A" />
+                    <TextBlock Text="Chạy trực tiếp trên Anhdv Boot (WinPE), Safe Mode &amp; Windows — Dùng chung bộ cài đặt &amp; tinh chỉnh chuẩn cửa hàng" FontSize="12" Foreground="#64748B" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border x:Name="EnvBadgeBorder" CornerRadius="6" Padding="10,5" VerticalAlignment="Center" Background="#DBEAFE" Margin="0,0,8,0">
+                        <TextBlock x:Name="EnvBadgeText" Text="Đang kiểm tra môi trường..." FontSize="12" FontWeight="SemiBold" Foreground="#1D4ED8" />
+                    </Border>
+                    <Button x:Name="UpdateBtn" Style="{StaticResource SecondaryBtn}" Content="Cập nhật" Click="OnCheckUpdateClick" VerticalAlignment="Center" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Tabs -->
+        <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0">
+            <!-- TAB 1: CAI DAT WINDOWS -->
+            <TabItem Header="Cài đặt Windows trực tiếp" FontSize="13" FontWeight="SemiBold">
+                <ScrollViewer x:Name="MainScrollViewer" VerticalScrollBarVisibility="Auto" Padding="0,8,4,0">
+                    <StackPanel>
+                        <!-- BUOC 1 -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="1. Chọn bộ cài Windows (.ISO / .WIM / .ESD)" FontSize="14" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <RadioButton x:Name="LocalIsoRadio" Content="Chọn tệp có sẵn trên USB / ổ cứng" IsChecked="True" Checked="OnIsoSourceModeChanged" Margin="0,0,18,0" FontWeight="SemiBold" />
+                                    <RadioButton x:Name="DriveIsoRadio" Content="Tải ISO trực tiếp từ kho Google Drive (cần mạng)" Checked="OnIsoSourceModeChanged" FontWeight="SemiBold" />
+                                </StackPanel>
+
+                                <!-- Local ISO Panel -->
+                                <Grid x:Name="LocalIsoPanel">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="ImagePathBox" Grid.Column="0" IsReadOnly="True" Padding="8,6" VerticalContentAlignment="Center" Background="#F8FAFC" BorderBrush="#CBD5E1" Margin="0,0,8,0" />
+                                    <Button Grid.Column="1" Style="{StaticResource SecondaryBtn}" Content="Chọn tệp ISO / WIM / ESD..." Click="OnBrowseImageClick" />
+                                </Grid>
+
+                                <!-- Google Drive ISO Panel -->
+                                <Border x:Name="DriveIsoPanel" Visibility="Collapsed" Padding="10" Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                                                <RadioButton x:Name="Win11FolderRadio" Content="Windows 11" IsChecked="True" Checked="OnDriveOsFolderChanged" Margin="0,0,10,0" />
+                                                <RadioButton x:Name="Win10FolderRadio" Content="Windows 10" Checked="OnDriveOsFolderChanged" />
+                                            </StackPanel>
+                                            <ComboBox x:Name="DriveIsoCombo" Grid.Column="1" DisplayMemberPath="DisplayText" Padding="6,4" Margin="0,0,8,0" />
+                                            <Button Grid.Column="2" Style="{StaticResource SecondaryBtn}" Content="Làm mới" Click="OnRefreshDriveIsoClick" />
+                                        </Grid>
+
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="Thư mục lưu:" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="#334155" />
+                                            <TextBox x:Name="DownloadFolderBox" Grid.Column="1" Padding="6,5" Margin="0,0,8,0" />
+                                            <Button Grid.Column="2" Style="{StaticResource SecondaryBtn}" Content="Chọn..." Click="OnBrowseDownloadFolderClick" Margin="0,0,8,0" />
+                                            <Button x:Name="DownloadIsoBtn" Grid.Column="3" Style="{StaticResource PrimaryBtn}" Content="Tải ISO &amp; Nạp" Click="OnDownloadIsoClick" />
+                                            <Button x:Name="CancelDownloadIsoBtn" Grid.Column="4" Style="{StaticResource SecondaryBtn}" Foreground="#DC2626" BorderBrush="#FCA5A5" Content="Hủy tải" Click="OnCancelDownloadIsoClick" Visibility="Collapsed" Margin="8,0,0,0" />
+                                        </Grid>
+
+                                        <StackPanel x:Name="DownloadProgressPanel" Visibility="Collapsed">
+                                            <ProgressBar x:Name="DownloadProgressBar" Height="8" Minimum="0" Maximum="100" Margin="0,0,0,4" />
+                                            <TextBlock x:Name="DownloadStatusText" FontSize="11.5" Foreground="#1D4ED8" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Phiên bản Windows:" VerticalAlignment="Center" Foreground="#334155" FontWeight="SemiBold" />
+                                    <ComboBox x:Name="EditionCombo" Grid.Column="1" Padding="8,6" DisplayMemberPath="DisplayText" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Lock Banner until Step 1 completed -->
+                        <Border x:Name="Step1LockBanner" Background="#FEF3C7" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,12">
+                            <TextBlock Text="Bước 2 và Bước 3 đang tạm khóa — vui lòng hoàn tất Bước 1 (chọn tệp ISO / WIM / ESD và phiên bản Windows) để mở khóa." Foreground="#B45309" FontWeight="SemiBold" FontSize="12" TextWrapping="Wrap" />
+                        </Border>
+
+                        <!-- BUOC 2 -->
+                        <Border x:Name="Step2Card" Style="{StaticResource CardBorder}" Margin="0,0,0,12" IsEnabled="False" Opacity="0.45">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="2. Chọn ổ cứng &amp; phân vùng cài Windows" FontSize="14" FontWeight="Bold" Foreground="#0F172A" />
+                                        <TextBlock Text="Chọn ổ cứng đích rồi tích trực tiếp trên từng ô phân vùng (Đỏ = Sẽ xóa, Xanh lá = Giữ nguyên dữ liệu)." FontSize="12" Foreground="#64748B" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Style="{StaticResource SecondaryBtn}" Content="Quét lại ổ cứng" Click="OnRefreshDisksClick" VerticalAlignment="Center" />
+                                </Grid>
+
+                                <ListBox x:Name="DisksList" BorderThickness="0" Background="Transparent" SelectionChanged="OnDiskSelectionChanged" PreviewMouseWheel="OnDisksListPreviewMouseWheel" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                            <Setter Property="Padding" Value="0" />
+                                            <Setter Property="Margin" Value="0,0,0,8" />
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{Binding CardBorderBrush}" BorderThickness="1.5" Background="{Binding CardBackgroundBrush}" CornerRadius="8" Padding="12">
+                                                <StackPanel>
+                                                    <Grid Margin="0,0,0,8">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0">
+                                                            <TextBlock Text="{Binding HeaderTitle}" FontSize="13.5" FontWeight="Bold" Foreground="#0F172A" />
+                                                            <TextBlock Text="{Binding SpecText}" FontSize="11.5" Foreground="#64748B" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding SizeText}" FontWeight="Bold" Foreground="#0067C0" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                                            <CheckBox Content="Làm sạch toàn bộ ổ này (Clean)" IsChecked="{Binding CleanEntireDisk, Mode=TwoWay}" Visibility="{Binding SelectedPanelVisibility}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#DC2626" />
+                                                        </StackPanel>
+                                                    </Grid>
+
+                                                    <!-- MiniTool Partition Tiles (Equal-width full stretch via UniformGrid Columns) -->
+                                                    <ItemsControl ItemsSource="{Binding Partitions}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <UniformGrid Rows="1" />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Border Margin="3,0" BorderBrush="{Binding TileBorderBrush}" BorderThickness="1" Background="{Binding TileBackgroundBrush}" CornerRadius="5">
+                                                                    <StackPanel>
+                                                                        <Border Height="4" Background="{Binding StripBrush}" CornerRadius="4,4,0,0" />
+                                                                        <StackPanel Margin="8,6">
+                                                                            <CheckBox Content="Xóa" IsChecked="{Binding MarkedForDeletion, Mode=TwoWay}" IsEnabled="{Binding CanToggle}" FontWeight="SemiBold" />
+                                                                            <TextBlock Text="{Binding DisplayTitle}" FontWeight="Bold" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
+                                                                            <TextBlock Text="{Binding SizeText}" FontSize="11.5" FontWeight="SemiBold" Foreground="#0067C0" />
+                                                                            <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="#475569" />
+                                                                        </StackPanel>
+                                                                    </StackPanel>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- BUOC 3 -->
+                        <Border x:Name="Step3Card" Style="{StaticResource CardBorder}" Margin="0,0,0,12" IsEnabled="False" Opacity="0.45">
+                            <StackPanel>
+                                <TextBlock Text="3. Tùy chọn sau khi vào Windows mới &amp; Thực thi" FontSize="14" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8" />
+
+                                <CheckBox x:Name="BypassWin11Check" Content="Bypass kiểm tra phần cứng Windows 11 (TPM 2.0, Secure Boot, RAM, CPU)" Margin="0,2" FontWeight="SemiBold" />
+                                <CheckBox x:Name="UnattendCheck" Content="Tự động bỏ qua OOBE &amp; tạo sẵn tài khoản Local (tự đăng nhập lần đầu)" IsChecked="True" Margin="0,2" />
+                                <StackPanel Orientation="Horizontal" Margin="22,2,0,4">
+                                    <TextBlock Text="Tên tài khoản:" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="#475569" />
+                                    <TextBox x:Name="AccountNameBox" Text="User" Width="180" Padding="6,3" />
+                                </StackPanel>
+                                <CheckBox x:Name="TweaksCheck" Content="Áp dụng bộ tinh chỉnh chuẩn kỹ thuật (Giao diện, Hiệu năng, Pagefile, OneDrive, Smart App Control, Tối ưu Service)" IsChecked="True" Margin="0,2" />
+                                <CheckBox x:Name="DebloatCheck" Content="Tự động gỡ app rác / quảng cáo chạy nền &amp; chặn tự tải lại" IsChecked="True" Margin="0,2" />
+                                <CheckBox x:Name="OfficeCheck" Content="Cài đặt thêm Microsoft Office" Checked="OnOfficeCheckChanged" Unchecked="OnOfficeCheckChanged" Margin="0,2" />
+                                <Border x:Name="OfficeOptionsPanel" Visibility="Collapsed" Margin="22,4,0,6" Padding="10" Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6">
+                                    <StackPanel>
+                                        <TextBlock Text="Phiên bản Office:" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4" />
+                                        <ComboBox x:Name="OfficeEditionCombo" DisplayMemberPath="DisplayName" Padding="6,4" Margin="0,0,0,8" />
+                                        <TextBlock Text="Chọn thành phần Office cần cài:" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4" />
+                                        <ItemsControl x:Name="OfficeAppsList">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <UniformGrid Columns="4" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox Content="{Binding DisplayName}" IsChecked="{Binding IsIncluded, Mode=TwoWay}" Margin="0,2,8,2" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Text="Ứng dụng cơ bản tự cài sau khi vào Windows (khi có mạng):" FontWeight="SemiBold" Foreground="#334155" Margin="0,10,0,4" />
+                                <ItemsControl x:Name="BasicAppsList">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="3" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <CheckBox Content="{Binding DisplayName}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Margin="0,2,8,2" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,14,0,8">
+                                    <Button x:Name="DeployBtn" Style="{StaticResource PrimaryBtn}" Content="Bắt đầu cài đặt Windows" Click="OnStartDeployClick" Margin="0,0,10,0" />
+                                    <Button x:Name="RebootBtn" Style="{StaticResource PrimaryBtn}" Content="Khởi động lại vào Windows mới" Click="OnRebootClick" Visibility="Collapsed" />
+                                </StackPanel>
+
+                                <TextBox x:Name="LogBox" Height="150" Visibility="Collapsed" IsReadOnly="True" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" FontFamily="Consolas" FontSize="11.5" Background="#0F172A" Foreground="#E2E8F0" Padding="8" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 2: TIEN ICH CUU HO NHANH -->
+            <TabItem Header="Tiện ích WinPE nhanh" FontSize="13" FontWeight="SemiBold">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,8,4,0">
+                    <StackPanel>
+                        <!-- Chon o Windows muc tieu -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Ổ chứa Windows cần cứu hộ:" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <ComboBox x:Name="TargetWinCombo" Grid.Column="1" Padding="8,5" Margin="0,0,8,0" />
+                                <Button Grid.Column="2" Style="{StaticResource SecondaryBtn}" Content="Quét lại" Click="OnScanWindowsTargetsClick" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Sua Boot & SFC & Don rac -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Cứu hộ Boot, Sửa lỗi hệ thống &amp; Dọn rác khẩn cấp" FontSize="14" FontWeight="Bold" Foreground="#0F172A" />
+                                <TextBlock Text="Khắc phục lỗi không vào được Windows (hỏng Boot BCD, lỗi file hệ thống hoặc đầy 100% ổ C:)." FontSize="12" Foreground="#64748B" Margin="0,2,0,10" />
+                                <WrapPanel>
+                                    <Button Style="{StaticResource PrimaryBtn}" Content="Sửa Boot (UEFI / Legacy)" Click="OnRepairBootClick" Margin="0,0,8,8" />
+                                    <Button Style="{StaticResource SecondaryBtn}" Content="Sửa lỗi hệ thống (SFC Offline)" Click="OnSfcOfflineClick" Margin="0,0,8,8" />
+                                    <Button Style="{StaticResource SecondaryBtn}" Content="Dọn rác khẩn cấp (Temp / Cache Update / Thùng rác)" Click="OnCleanEmergencyClick" Margin="0,0,8,8" />
+                                </WrapPanel>
+                                <TextBlock x:Name="UtilityStatusText" FontSize="12.5" Foreground="#0F172A" Margin="0,4,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Sao luu & Nap Driver Offline -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Sao lưu &amp; Nạp Driver Offline (DISM)" FontSize="14" FontWeight="Bold" Foreground="#0F172A" />
+                                <TextBlock Text="Trích xuất toàn bộ Driver từ Windows cũ ra thư mục/USB hoặc nạp thêm Driver (WiFi, LAN, VGA...) vào Windows offline." FontSize="12" Foreground="#64748B" Margin="0,2,0,10" />
+                                <WrapPanel>
+                                    <Button Style="{StaticResource SecondaryBtn}" Content="Sao lưu Driver từ Windows..." Click="OnExportDriversOfflineClick" Margin="0,0,8,4" />
+                                    <Button Style="{StaticResource SecondaryBtn}" Content="Nạp Driver vào Windows..." Click="OnImportDriversOfflineClick" Margin="0,0,8,4" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Mo nhanh cong cu he thong -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Mở nhanh công cụ hệ thống" FontSize="14" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8" />
+                                <WrapPanel>
+                                    <Button Style="{StaticResource SecondaryBtn}" Content="Command Prompt (CMD)" Tag="cmd.exe" Click="OnLaunchToolClick" Margin="0,0,8,4" />
+                                    <Button Style="{StaticResource SecondaryBtn}" Content="DiskPart" Tag="diskpart.exe" Click="OnLaunchToolClick" Margin="0,0,8,4" />
+                                    <Button Style="{StaticResource SecondaryBtn}" Content="Registry Editor (Regedit)" Tag="regedit.exe" Click="OnLaunchToolClick" Margin="0,0,8,4" />
+                                    <Button Style="{StaticResource SecondaryBtn}" Content="Task Manager" Tag="taskmgr.exe" Click="OnLaunchToolClick" Margin="0,0,8,4" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- BitLocker -->
+                        <Border Style="{StaticResource CardBorder}">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Kiểm tra &amp; Tắt BitLocker" FontSize="14" FontWeight="Bold" Foreground="#0F172A" />
+                                        <TextBlock Text="Kiểm tra các ổ đĩa đang bật mã hóa BitLocker để tắt trước khi cài lại Windows." FontSize="12" Foreground="#64748B" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Style="{StaticResource SecondaryBtn}" Content="Quét BitLocker" Click="OnScanBitLockerClick" />
+                                </Grid>
+                                <ItemsControl x:Name="BitLockerList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,0,6" Background="#F8FAFC">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="{Binding Summary}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                                    <Button Grid.Column="1" Style="{StaticResource SecondaryBtn}" Content="Tắt BitLocker" Tag="{Binding DriveLetter}" Click="OnDisableBitLockerClick" Visibility="{Binding DisableButtonVisibility}" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</Window>

@@ -44,26 +44,42 @@ public sealed class WinPeDeploymentRunner(
             return 1;
         }
 
+        var planDir = Path.GetDirectoryName(Path.GetFullPath(planFilePath)) ?? AppContext.BaseDirectory;
+        var driverDir = Path.Combine(planDir, plan.Drivers.RelativeDriverFolder);
+        return await RunPlanDirectAsync(plan, driverDir, execute, autoReboot: true, cancellationToken);
+    }
+
+    public async Task<int> RunPlanDirectAsync(
+        DeploymentPlan plan,
+        string? driverDir,
+        bool execute,
+        bool autoReboot = true,
+        CancellationToken cancellationToken = default)
+    {
         if (execute && !IsRunningInWinPe())
         {
             Console.Error.WriteLine("[BLOCKED] Tu choi thuc thi --execute ben ngoai moi truong WinPE (thieu MiniNT). Hay dung --dry-run de kiem tra.");
             return 2;
         }
 
-        var planDir = Path.GetDirectoryName(Path.GetFullPath(planFilePath)) ?? AppContext.BaseDirectory;
-        var driverDir = Path.Combine(planDir, plan.Drivers.RelativeDriverFolder);
-
-        Console.WriteLine($"[1/6] Nap driver o cung (Intel VMD/RST, AMD RAID) tu: {driverDir}");
-        if (execute)
+        if (!string.IsNullOrWhiteSpace(driverDir))
         {
-            await LoadWinPeDriversAsync(driverDir, cancellationToken);
+            Console.WriteLine($"[1/6] Nap driver o cung (Intel VMD/RST, AMD RAID) tu: {driverDir}");
+            if (execute)
+            {
+                await LoadWinPeDriversAsync(driverDir, cancellationToken);
+            }
+            else
+            {
+                var infCount = Directory.Exists(driverDir)
+                    ? Directory.GetFiles(driverDir, "*.inf", SearchOption.AllDirectories).Length
+                    : 0;
+                Console.WriteLine($"      (Dry-Run) Tim thay {infCount} tep .inf de drvload.");
+            }
         }
         else
         {
-            var infCount = Directory.Exists(driverDir)
-                ? Directory.GetFiles(driverDir, "*.inf", SearchOption.AllDirectories).Length
-                : 0;
-            Console.WriteLine($"      (Dry-Run) Tim thay {infCount} tep .inf de drvload.");
+            Console.WriteLine("[1/6] Bo qua nap driver WinPE ngoai (su dung driver san co trong WinPE).");
         }
 
         Console.WriteLine($"[2/6] Quet & doi chieu dau van tay o cung dich: {plan.TargetDisk.Model} ({plan.TargetDisk.UniqueId ?? plan.TargetDisk.SerialNumber})");
@@ -101,11 +117,15 @@ public sealed class WinPeDeploymentRunner(
         }
 
         Console.WriteLine("[3/6] Sinh kich ban DiskPart...");
+        var winLabel = DiskPartScriptBuilder.ResolveWindowsVolumeLabel(
+            plan.ImageSource.EditionName,
+            plan.ImageSource.OriginalImagePath);
         var diskPartScript = DiskPartScriptBuilder.Build(
             matchedDisk.Number,
             plan.HostFirmware,
             plan.CleanEntireDisk,
-            livePartitionsToWipe);
+            livePartitionsToWipe,
+            winLabel);
 
         if (!execute)
         {
@@ -241,8 +261,15 @@ public sealed class WinPeDeploymentRunner(
             plan.ApplyTechnicianTweaks,
             plan.RemoveBloatware);
 
-        Console.WriteLine("[DONE] Trien khai Windows hoan tat! Dang khoi dong lai vao Windows moi...");
-        await RunToolAsync("wpeutil.exe", ["reboot"], cancellationToken);
+        if (autoReboot)
+        {
+            Console.WriteLine("[DONE] Trien khai Windows hoan tat! Dang khoi dong lai vao Windows moi...");
+            await RunToolAsync("wpeutil.exe", ["reboot"], cancellationToken);
+        }
+        else
+        {
+            Console.WriteLine("[DONE] Trien khai Windows hoan tat! San sang khoi dong lai vao Windows moi.");
+        }
         return 0;
     }
 

@@ -14,11 +14,28 @@ public static class DiskPartScriptBuilder
     public const char SystemPartitionLetter = 'S';
     public const char WindowsPartitionLetter = 'W';
 
+    public static string ResolveWindowsVolumeLabel(string? editionName, string? imagePath)
+    {
+        var combined = $"{editionName} {Path.GetFileName(imagePath)}";
+        if (combined.Contains("11", StringComparison.OrdinalIgnoreCase))
+        {
+            return "WIN-11";
+        }
+
+        if (combined.Contains("10", StringComparison.OrdinalIgnoreCase))
+        {
+            return "WIN-10";
+        }
+
+        return "WINDOWS";
+    }
+
     public static string Build(
         int liveDiskNumber,
         FirmwareType firmware,
         bool cleanEntireDisk,
-        IReadOnlyList<PartitionInfo> livePartitionsToWipe)
+        IReadOnlyList<PartitionInfo> livePartitionsToWipe,
+        string windowsVolumeLabel = "WINDOWS")
     {
         ArgumentNullException.ThrowIfNull(livePartitionsToWipe);
 
@@ -52,7 +69,7 @@ public static class DiskPartScriptBuilder
             sb.AppendLine("active");
             sb.AppendLine($"assign letter={SystemPartitionLetter}");
             sb.AppendLine("create partition primary");
-            sb.AppendLine("format quick fs=ntfs label=\"WINDOWS\"");
+            sb.AppendLine($"format quick fs=ntfs label=\"{windowsVolumeLabel}\"");
             sb.AppendLine($"assign letter={WindowsPartitionLetter}");
         }
         else
@@ -62,7 +79,7 @@ public static class DiskPartScriptBuilder
             sb.AppendLine($"assign letter={SystemPartitionLetter}");
             sb.AppendLine("create partition msr size=16");
             sb.AppendLine("create partition primary");
-            sb.AppendLine("format quick fs=ntfs label=\"WINDOWS\"");
+            sb.AppendLine($"format quick fs=ntfs label=\"{windowsVolumeLabel}\"");
             sb.AppendLine($"assign letter={WindowsPartitionLetter}");
         }
 

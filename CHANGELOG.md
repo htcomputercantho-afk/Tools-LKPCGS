@@ -2,6 +2,12 @@
 
 Tất cả các thay đổi nổi bật của **Tools LKPCGS (Linh Kiện PC Giá Sỉ Windows Installer)** được ghi nhận tại đây.
 
+## [0.1.12] - 2026-12-30
+- Gop Buoc 2 & 3 tren trang Cai dat Windows thanh giao dien chia o truc quan kieu MiniTool Partition Wizard (thanh ty le dung luong that, o chon tich Xoa/Giu, chip Do/Xanh la o Tom tat, Expander Office/Unattend tu bung khi tich).
+- Tu dong dat nhan o C: thanh WIN-10 hoac WIN-11 theo phien ban Windows cai dat.
+- Ra mat ung dung Tools-LKPCGS-PE.exe (WPF gon nhe chay truc tiep tren Anhdv Boot WinPE & Safe Mode) kem tai ISO tu Google Drive, nut Huy tai, sua Boot, SFC, Sao luu/Nap Driver, don rac khan cap, BitLocker va tu dong Update Online.
+- Cap nhat GitHub Actions dong goi va phat hanh dong thoi ca Tools-LKPCGS.exe va Tools-LKPCGS-PE.exe.
+
 ## [0.1.11] - 2026-12-27
 - Tich hop tinh nang Bypass kiem tra phan cung Windows 11 (TPM 2.0, Secure Boot, RAM, CPU) vao offline SYSTEM hive; tu dong kiem tra phan cung de tu dong tich/bo tich.
 - Bo tu dong tich mac dinh muc sao luu & phuc hoi Driver khi cai Windows moi.

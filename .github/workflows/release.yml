@@ -74,11 +74,29 @@ jobs:
           -o "dist/SingleFile"
           -nologo
 
+      - name: Publish WinPE App (Tools-LKPCGS-PE.exe)
+        run: >
+          dotnet publish
+          "LinhKienPCGiaSi.WindowsInstaller/src/LinhKienPCGiaSi.PeApp/LinhKienPCGiaSi.PeApp.csproj"
+          -c Release
+          -r win-x64
+          --self-contained true
+          -p:Version=${{ steps.ver.outputs.app_version }}
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:IncludeAllContentForSelfExtract=true
+          -p:DebugType=None
+          -p:DebugSymbols=false
+          -o "dist/SingleFile"
+          -nologo
+
       - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Tools-LKPCGS-v${{ steps.ver.outputs.app_version }}
-          path: dist/SingleFile/Tools-LKPCGS.exe
+          path: |
+            dist/SingleFile/Tools-LKPCGS.exe
+            dist/SingleFile/Tools-LKPCGS-PE.exe
 
       - name: Extract changelog for release
         id: changelog
@@ -117,4 +135,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           body_path: ${{ runner.temp }}/release_notes.md
-          files: dist/SingleFile/Tools-LKPCGS.exe
+          files: |
+            dist/SingleFile/Tools-LKPCGS.exe
+            dist/SingleFile/Tools-LKPCGS-PE.exe

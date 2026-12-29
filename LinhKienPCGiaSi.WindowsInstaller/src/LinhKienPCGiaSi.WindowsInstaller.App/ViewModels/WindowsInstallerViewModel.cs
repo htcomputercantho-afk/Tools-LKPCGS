@@ -69,10 +69,25 @@ public sealed partial class InstallerPartitionItem : ObservableObject
 {
     private readonly Action _onStateChanged;
 
-    public InstallerPartitionItem(PartitionInfo info, Action onStateChanged)
+    private static readonly Microsoft.UI.Xaml.Media.SolidColorBrush DeleteStripBrush =
+        new(Windows.UI.Color.FromArgb(255, 220, 38, 38));
+    private static readonly Microsoft.UI.Xaml.Media.SolidColorBrush ProtectStripBrush =
+        new(Windows.UI.Color.FromArgb(255, 22, 163, 74));
+    private static readonly Microsoft.UI.Xaml.Media.SolidColorBrush DeleteTintBrush =
+        new(Windows.UI.Color.FromArgb(22, 220, 38, 38));
+    private static readonly Microsoft.UI.Xaml.Media.SolidColorBrush ProtectTintBrush =
+        new(Windows.UI.Color.FromArgb(22, 22, 163, 74));
+    private static readonly Microsoft.UI.Xaml.Media.SolidColorBrush DeleteBorderBrush =
+        new(Windows.UI.Color.FromArgb(110, 220, 38, 38));
+    private static readonly Microsoft.UI.Xaml.Media.SolidColorBrush ProtectBorderBrush =
+        new(Windows.UI.Color.FromArgb(110, 22, 163, 74));
+
+    public InstallerPartitionItem(PartitionInfo info, double visualWidth, Action onStateChanged)
     {
         _onStateChanged = onStateChanged;
+        VisualWidth = visualWidth;
         SourcePartition = info;
+        SizeBytes = info.SizeBytes;
         Index = info.Index;
         DriveLetter = info.DriveLetter;
         Label = info.Label ?? info.PartitionType;
@@ -123,6 +138,13 @@ public sealed partial class InstallerPartitionItem : ObservableObject
 
     public string BitLockerShortText { get; }
 
+    public long SizeBytes { get; }
+
+    public double VisualWidth { get; }
+
+    [ObservableProperty]
+    public partial double ProportionalBarWidth { get; set; } = 80;
+
     public string PartitionType { get; }
 
     public bool IsHidden { get; }
@@ -140,8 +162,12 @@ public sealed partial class InstallerPartitionItem : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ActionBadgeText))]
+    [NotifyPropertyChangedFor(nameof(ActionShortText))]
     [NotifyPropertyChangedFor(nameof(DeleteBadgeVisibility))]
     [NotifyPropertyChangedFor(nameof(ProtectBadgeVisibility))]
+    [NotifyPropertyChangedFor(nameof(HeaderStripBrush))]
+    [NotifyPropertyChangedFor(nameof(TileBackgroundBrush))]
+    [NotifyPropertyChangedFor(nameof(TileBorderBrush))]
     public partial bool MarkedForDeletion { get; set; }
 
     [ObservableProperty]
@@ -151,6 +177,14 @@ public sealed partial class InstallerPartitionItem : ObservableObject
     public bool CanToggleIndividually => !IsLockedByCleanAll;
 
     public string ActionBadgeText => MarkedForDeletion ? "Sẽ xóa khi cài" : "Bảo vệ dữ liệu";
+
+    public string ActionShortText => MarkedForDeletion ? "Sẽ xóa" : "Giữ lại";
+
+    public Microsoft.UI.Xaml.Media.SolidColorBrush HeaderStripBrush => MarkedForDeletion ? DeleteStripBrush : ProtectStripBrush;
+
+    public Microsoft.UI.Xaml.Media.SolidColorBrush TileBackgroundBrush => MarkedForDeletion ? DeleteTintBrush : ProtectTintBrush;
+
+    public Microsoft.UI.Xaml.Media.SolidColorBrush TileBorderBrush => MarkedForDeletion ? DeleteBorderBrush : ProtectBorderBrush;
 
     public Visibility DeleteBadgeVisibility => MarkedForDeletion ? Visibility.Visible : Visibility.Collapsed;
 
@@ -211,9 +245,12 @@ public sealed partial class InstallerDiskItem : ObservableObject
 
         UsageSummaryLine = usageParts.Count > 0 ? string.Join(" · ", usageParts) : "Sẵn sàng triển khai";
 
+        var maxPartBytes = Math.Max(1.0, disk.Partitions.Count > 0 ? disk.Partitions.Max(p => (double)p.SizeBytes) : 1.0);
         foreach (var p in disk.Partitions)
         {
-            Partitions.Add(new InstallerPartitionItem(p, onPlanChanged));
+            var ratio = Math.Sqrt(Math.Max(0.0, p.SizeBytes) / maxPartBytes);
+            var visualWidth = Math.Round(165.0 + ratio * 145.0);
+            Partitions.Add(new InstallerPartitionItem(p, visualWidth, onPlanChanged));
         }
 
         PartitionSummaryText = $"{Partitions.Count} phân vùng (gồm {Partitions.Count(p => p.IsHidden)} phân vùng ẩn)";
@@ -388,6 +425,10 @@ public sealed partial class WindowsInstallerViewModel : ObservableObject
 
     public ObservableCollection<DriveIsoDisplayItem> DriveIsoFiles { get; } = [];
 
+    public ObservableCollection<string> DeleteSummaryChips { get; } = [];
+
+    public ObservableCollection<string> ProtectSummaryChips { get; } = [];
+
     public ObservableCollection<WindowsImageEdition> Editions { get; } = [];
 
     public ObservableCollection<InstallerDiskItem> Disks { get; } = [];
@@ -413,6 +454,11 @@ public sealed partial class WindowsInstallerViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(OfficeOptionsVisibility))]
     public partial bool InstallOffice { get; set; }
 
+    [ObservableProperty]
+    public partial bool IsOfficeExpanded { get; set; }
+
+    partial void OnInstallOfficeChanged(bool value) => IsOfficeExpanded = value;
+
     public Visibility OfficeOptionsVisibility => InstallOffice ? Visibility.Visible : Visibility.Collapsed;
 
     [ObservableProperty]
@@ -421,6 +467,11 @@ public sealed partial class WindowsInstallerViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(UnattendOptionsVisibility))]
     public partial bool EnableUnattendOobe { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool IsUnattendExpanded { get; set; } = true;
+
+    partial void OnEnableUnattendOobeChanged(bool value) => IsUnattendExpanded = value;
 
     public Visibility UnattendOptionsVisibility => EnableUnattendOobe ? Visibility.Visible : Visibility.Collapsed;
 
@@ -1102,6 +1153,8 @@ public sealed partial class WindowsInstallerViewModel : ObservableObject
                 SummaryModeText = "—";
                 SummaryDeleteText = "—";
                 SummaryProtectText = "—";
+                DeleteSummaryChips.Clear();
+                ProtectSummaryChips.Clear();
                 SummaryStagingText = "—";
                 FirmwareAlignmentBadgeText = "Chưa chọn ổ";
                 HasValidationBlockingError = true;
@@ -1125,6 +1178,26 @@ public sealed partial class WindowsInstallerViewModel : ObservableObject
             SummaryProtectText = toProtect.Count > 0
                 ? string.Join(", ", toProtect)
                 : $"Không giữ phân vùng nào trên Disk {SelectedDisk.DiskNumber} (các ổ cứng vật lý khác vẫn giữ nguyên)";
+
+            DeleteSummaryChips.Clear();
+            foreach (var item in SelectedDisk.Partitions.Where(p => p.MarkedForDeletion))
+            {
+                DeleteSummaryChips.Add($"{item.DisplayTitle} ({item.SizeText})");
+            }
+            if (DeleteSummaryChips.Count == 0)
+            {
+                DeleteSummaryChips.Add("Không xóa phân vùng nào");
+            }
+
+            ProtectSummaryChips.Clear();
+            foreach (var item in SelectedDisk.Partitions.Where(p => !p.MarkedForDeletion))
+            {
+                ProtectSummaryChips.Add($"{item.DisplayTitle} ({item.SizeText})");
+            }
+            if (ProtectSummaryChips.Count == 0)
+            {
+                ProtectSummaryChips.Add("Giữ nguyên các ổ cứng khác");
+            }
 
             var deleteIndexes = SelectedDisk.Partitions
                 .Where(p => p.MarkedForDeletion)

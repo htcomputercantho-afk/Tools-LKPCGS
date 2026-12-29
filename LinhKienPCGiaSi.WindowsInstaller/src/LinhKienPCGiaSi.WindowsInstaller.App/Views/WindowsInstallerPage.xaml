@@ -380,8 +380,8 @@
                                     <TextBlock Text="2" FontWeight="Bold" FontSize="13" Foreground="{ThemeResource TextOnBrandBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
                                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Chọn ổ cứng vật lý cài Windows" TextWrapping="Wrap" />
-                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Chọn chính xác ổ đĩa vật lý đích (SSD / NVMe / HDD) sẽ cài hệ điều hành mới." TextWrapping="Wrap" />
+                                    <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Chọn ổ cứng &amp; phân vùng cài Windows" TextWrapping="Wrap" />
+                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Bấm chọn ổ cứng cài Win rồi tích trực tiếp trên từng ô phân vùng (Đỏ = sẽ xóa, Xanh lá = giữ nguyên dữ liệu)." TextWrapping="Wrap" />
                                 </StackPanel>
                             </Grid>
 
@@ -418,43 +418,68 @@
                                             BorderThickness="1"
                                             CornerRadius="{StaticResource RadiusMedium}"
                                             Padding="14,12">
-                                            <Grid ColumnSpacing="14">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="2.4*" />
-                                                    <ColumnDefinition Width="1.2*" />
-                                                    <ColumnDefinition Width="1.0*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
+                                            <StackPanel Spacing="10">
+                                                <Grid ColumnSpacing="14">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="2.4*" />
+                                                        <ColumnDefinition Width="1.2*" />
+                                                        <ColumnDefinition Width="1.0*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
 
-                                                <Border Grid.Column="0" Width="38" Height="38" CornerRadius="{StaticResource RadiusMedium}" Background="{ThemeResource SurfaceSecondaryBrush}">
-                                                    <FontIcon FontFamily="{StaticResource AppIconFontFamily}" Glyph="&#xEDA2;" FontSize="17" Foreground="{ThemeResource TextSecondaryBrush}" />
-                                                </Border>
+                                                    <Border Grid.Column="0" Width="38" Height="38" CornerRadius="{StaticResource RadiusMedium}" Background="{ThemeResource SurfaceSecondaryBrush}">
+                                                        <FontIcon FontFamily="{StaticResource AppIconFontFamily}" Glyph="&#xEDA2;" FontSize="17" Foreground="{ThemeResource TextSecondaryBrush}" />
+                                                    </Border>
 
-                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                                                    <TextBlock Style="{StaticResource BodyTextStyle}" FontWeight="SemiBold" Text="{x:Bind Model}" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind SpecText}" TextTrimming="CharacterEllipsis" />
-                                                </StackPanel>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                        <TextBlock Style="{StaticResource BodyTextStyle}" FontWeight="SemiBold" Text="{x:Bind Model}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind SpecText}" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
 
-                                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
-                                                    <TextBlock Style="{StaticResource BodySmallTextStyle}" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" Text="{x:Bind SmartSummaryLine}" TextWrapping="Wrap" />
-                                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind UsageSummaryLine}" TextWrapping="Wrap" />
-                                                </StackPanel>
+                                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
+                                                        <TextBlock Style="{StaticResource BodySmallTextStyle}" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" Text="{x:Bind SmartSummaryLine}" TextWrapping="Wrap" />
+                                                        <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind UsageSummaryLine}" TextWrapping="Wrap" />
+                                                    </StackPanel>
 
-                                                <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="2">
-                                                    <TextBlock Style="{StaticResource BodySmallTextStyle}" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" HorizontalAlignment="Right" Text="{x:Bind SizeText}" />
-                                                    <TextBlock Style="{StaticResource CaptionTextStyle}" HorizontalAlignment="Right" Text="{x:Bind PartitionSummaryText}" />
-                                                </StackPanel>
+                                                    <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="2">
+                                                        <TextBlock Style="{StaticResource BodySmallTextStyle}" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" HorizontalAlignment="Right" Text="{x:Bind SizeText}" />
+                                                        <TextBlock Style="{StaticResource CaptionTextStyle}" HorizontalAlignment="Right" Text="{x:Bind PartitionSummaryText}" />
+                                                    </StackPanel>
 
-                                                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                                    <ContentControl Style="{StaticResource BadgeWarningStyle}" Content="BitLocker: Đang bật" Visibility="{x:Bind BitLockerOnVisibility}" />
-                                                    <ContentControl Style="{StaticResource BadgeNeutralStyle}" Content="BitLocker: Tắt" Visibility="{x:Bind BitLockerOffVisibility}" />
-                                                    <ContentControl Style="{StaticResource BadgeSuccessStyle}" Content="{x:Bind HealthStatus}" />
-                                                </StackPanel>
-                                            </Grid>
+                                                    <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                        <ContentControl Style="{StaticResource BadgeWarningStyle}" Content="BitLocker: Đang bật" Visibility="{x:Bind BitLockerOnVisibility}" />
+                                                        <ContentControl Style="{StaticResource BadgeNeutralStyle}" Content="BitLocker: Tắt" Visibility="{x:Bind BitLockerOffVisibility}" />
+                                                        <ContentControl Style="{StaticResource BadgeSuccessStyle}" Content="{x:Bind HealthStatus}" />
+                                                    </StackPanel>
+                                                </Grid>
+
+                                                <!-- MiniTool-style full-width partition strip for unselected disk -->
+                                                <ItemsRepeater ItemsSource="{x:Bind Partitions}" Opacity="0.78" SizeChanged="OnPartitionRepeaterSizeChanged">
+                                                    <ItemsRepeater.Layout>
+                                                        <UniformGridLayout MinItemWidth="190" MinRowSpacing="6" MinColumnSpacing="8" ItemsStretch="Fill" />
+                                                    </ItemsRepeater.Layout>
+                                                    <ItemsRepeater.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:InstallerPartitionItem">
+                                                            <Border
+                                                                Background="{ThemeResource SurfaceSecondaryBrush}"
+                                                                BorderBrush="{ThemeResource BorderSubtleBrush}"
+                                                                BorderThickness="1"
+                                                                CornerRadius="{StaticResource RadiusSmall}"
+                                                                Padding="10,6"
+                                                                ToolTipService.ToolTip="{x:Bind RoleAndGuidText}">
+                                                                <StackPanel Spacing="1">
+                                                                    <TextBlock Style="{StaticResource CaptionTextStyle}" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" Text="{x:Bind DisplayTitle}" TextTrimming="CharacterEllipsis" />
+                                                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind SizeText}" />
+                                                                </StackPanel>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsRepeater.ItemTemplate>
+                                                </ItemsRepeater>
+                                            </StackPanel>
                                         </Border>
 
-                                        <!-- Selected Active Card (High-Contrast Blue Highlight) -->
+                                        <!-- Selected Active Card (High-Contrast Blue Highlight + Interactive MiniTool Partition Tiles) -->
                                         <Border
                                             Visibility="{x:Bind SelectedVisibility, Mode=OneWay}"
                                             Background="{ThemeResource BrandPrimarySubtleBrush}"
@@ -462,49 +487,180 @@
                                             BorderThickness="2"
                                             CornerRadius="{StaticResource RadiusMedium}"
                                             Padding="13,11">
-                                            <Grid ColumnSpacing="14">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="2.4*" />
-                                                    <ColumnDefinition Width="1.2*" />
-                                                    <ColumnDefinition Width="1.0*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
+                                            <StackPanel Spacing="12">
+                                                <Grid ColumnSpacing="14">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="2.4*" />
+                                                        <ColumnDefinition Width="1.2*" />
+                                                        <ColumnDefinition Width="1.0*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
 
-                                                <Border Grid.Column="0" Width="38" Height="38" CornerRadius="{StaticResource RadiusMedium}" Background="{ThemeResource BrandPrimaryBrush}">
-                                                    <FontIcon FontFamily="{StaticResource AppIconFontFamily}" Glyph="&#xE73E;" FontSize="17" Foreground="{ThemeResource TextOnBrandBrush}" />
-                                                </Border>
+                                                    <Border Grid.Column="0" Width="38" Height="38" CornerRadius="{StaticResource RadiusMedium}" Background="{ThemeResource BrandPrimaryBrush}">
+                                                        <FontIcon FontFamily="{StaticResource AppIconFontFamily}" Glyph="&#xE73E;" FontSize="17" Foreground="{ThemeResource TextOnBrandBrush}" />
+                                                    </Border>
 
-                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                                                    <Grid ColumnSpacing="8">
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="*" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBlock Grid.Column="0" Style="{StaticResource BodyTextStyle}" FontWeight="Bold" Foreground="{ThemeResource BrandPrimaryBrush}" Text="{x:Bind Model}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                                        <Border Grid.Column="1" Background="{ThemeResource BrandPrimaryBrush}" CornerRadius="{StaticResource RadiusMedium}" Padding="8,2" VerticalAlignment="Center">
-                                                            <TextBlock FontFamily="{StaticResource AppFontFamily}" FontSize="11" FontWeight="Bold" Foreground="{ThemeResource TextOnBrandBrush}" Text="ĐÃ CHỌN CÀI WIN" />
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                        <Grid ColumnSpacing="8">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Grid.Column="0" Style="{StaticResource BodyTextStyle}" FontWeight="Bold" Foreground="{ThemeResource BrandPrimaryBrush}" Text="{x:Bind Model}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                            <Border Grid.Column="1" Background="{ThemeResource BrandPrimaryBrush}" CornerRadius="{StaticResource RadiusMedium}" Padding="8,2" VerticalAlignment="Center">
+                                                                <TextBlock FontFamily="{StaticResource AppFontFamily}" FontSize="11" FontWeight="Bold" Foreground="{ThemeResource TextOnBrandBrush}" Text="ĐÃ CHỌN CÀI WIN" />
+                                                            </Border>
+                                                        </Grid>
+                                                        <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind SpecText}" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+
+                                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
+                                                        <TextBlock Style="{StaticResource BodySmallTextStyle}" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" Text="{x:Bind SmartSummaryLine}" TextWrapping="Wrap" />
+                                                        <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind UsageSummaryLine}" TextWrapping="Wrap" />
+                                                    </StackPanel>
+
+                                                    <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="2">
+                                                        <TextBlock Style="{StaticResource BodySmallTextStyle}" FontWeight="Bold" Foreground="{ThemeResource BrandPrimaryBrush}" HorizontalAlignment="Right" Text="{x:Bind SizeText}" />
+                                                        <TextBlock Style="{StaticResource CaptionTextStyle}" HorizontalAlignment="Right" Text="{x:Bind PartitionSummaryText}" />
+                                                    </StackPanel>
+
+                                                    <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                        <ContentControl Style="{StaticResource BadgeWarningStyle}" Content="BitLocker: Đang bật" Visibility="{x:Bind BitLockerOnVisibility}" />
+                                                        <ContentControl Style="{StaticResource BadgeNeutralStyle}" Content="BitLocker: Tắt" Visibility="{x:Bind BitLockerOffVisibility}" />
+                                                        <ContentControl Style="{StaticResource BadgeSuccessStyle}" Content="{x:Bind HealthStatus}" />
+                                                    </StackPanel>
+                                                </Grid>
+
+                                                <!-- Interactive MiniTool Partition Tiles directly inside Selected Disk -->
+                                                <Border
+                                                    Background="{ThemeResource SurfaceBrush}"
+                                                    BorderBrush="{ThemeResource BorderSubtleBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="{StaticResource RadiusMedium}"
+                                                    Padding="10">
+                                                    <StackPanel Spacing="10">
+                                                        <!-- True Proportional Capacity Bar (MiniTool style) -->
+                                                        <Border
+                                                            Background="{ThemeResource SurfaceSecondaryBrush}"
+                                                            CornerRadius="5"
+                                                            Padding="2">
+                                                            <ItemsRepeater ItemsSource="{x:Bind Partitions}" SizeChanged="OnProportionalBarSizeChanged">
+                                                                <ItemsRepeater.Layout>
+                                                                    <StackLayout Orientation="Horizontal" Spacing="2" />
+                                                                </ItemsRepeater.Layout>
+                                                                <ItemsRepeater.ItemTemplate>
+                                                                    <DataTemplate x:DataType="vm:InstallerPartitionItem">
+                                                                        <Border
+                                                                            Width="{x:Bind ProportionalBarWidth, Mode=OneWay}"
+                                                                            Height="10"
+                                                                            CornerRadius="3"
+                                                                            Background="{x:Bind HeaderStripBrush, Mode=OneWay}"
+                                                                            ToolTipService.ToolTip="{x:Bind DisplayTitle}" />
+                                                                    </DataTemplate>
+                                                                </ItemsRepeater.ItemTemplate>
+                                                            </ItemsRepeater>
                                                         </Border>
-                                                    </Grid>
-                                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind SpecText}" TextTrimming="CharacterEllipsis" />
-                                                </StackPanel>
 
-                                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
-                                                    <TextBlock Style="{StaticResource BodySmallTextStyle}" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" Text="{x:Bind SmartSummaryLine}" TextWrapping="Wrap" />
-                                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind UsageSummaryLine}" TextWrapping="Wrap" />
-                                                </StackPanel>
+                                                        <ItemsRepeater ItemsSource="{x:Bind Partitions}" SizeChanged="OnPartitionRepeaterSizeChanged">
+                                                            <ItemsRepeater.Layout>
+                                                                <UniformGridLayout MinItemWidth="195" MinRowSpacing="8" MinColumnSpacing="8" ItemsStretch="Fill" />
+                                                            </ItemsRepeater.Layout>
+                                                            <ItemsRepeater.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:InstallerPartitionItem">
+                                                                    <Border
+                                                                        Background="{x:Bind TileBackgroundBrush, Mode=OneWay}"
+                                                                        BorderBrush="{x:Bind TileBorderBrush, Mode=OneWay}"
+                                                                        BorderThickness="1"
+                                                                        CornerRadius="{StaticResource RadiusSmall}"
+                                                                        ToolTipService.ToolTip="{x:Bind RoleAndGuidText}">
+                                                                        <StackPanel>
+                                                                            <Border Height="5" Background="{x:Bind HeaderStripBrush, Mode=OneWay}" CornerRadius="3,3,0,0" />
+                                                                            <StackPanel Padding="10,8" Spacing="4">
+                                                                                <Grid ColumnSpacing="4">
+                                                                                    <Grid.ColumnDefinitions>
+                                                                                        <ColumnDefinition Width="*" />
+                                                                                        <ColumnDefinition Width="Auto" />
+                                                                                    </Grid.ColumnDefinitions>
+                                                                                    <CheckBox
+                                                                                        Grid.Column="0"
+                                                                                        MinWidth="0"
+                                                                                        Style="{StaticResource AppCheckBoxStyle}"
+                                                                                        Content="Xóa"
+                                                                                        IsChecked="{x:Bind MarkedForDeletion, Mode=TwoWay}"
+                                                                                        IsEnabled="{x:Bind CanToggleIndividually, Mode=OneWay}" />
+                                                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                                                        <ContentControl Style="{StaticResource BadgeErrorStyle}" Content="Xóa" Visibility="{x:Bind DeleteBadgeVisibility, Mode=OneWay}" />
+                                                                                        <ContentControl Style="{StaticResource BadgeSuccessStyle}" Content="Giữ" Visibility="{x:Bind ProtectBadgeVisibility, Mode=OneWay}" />
+                                                                                    </StackPanel>
+                                                                                </Grid>
+                                                                                <TextBlock Style="{StaticResource BodySmallTextStyle}" FontWeight="Bold" Text="{x:Bind DisplayTitle}" TextTrimming="CharacterEllipsis" />
+                                                                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind SizeText}" FontWeight="SemiBold" Foreground="{ThemeResource BrandPrimaryBrush}" />
+                                                                                <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind MetaLine}" TextTrimming="CharacterEllipsis" />
+                                                                            </StackPanel>
+                                                                        </StackPanel>
+                                                                    </Border>
+                                                                </DataTemplate>
+                                                            </ItemsRepeater.ItemTemplate>
+                                                        </ItemsRepeater>
 
-                                                <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="2">
-                                                    <TextBlock Style="{StaticResource BodySmallTextStyle}" FontWeight="Bold" Foreground="{ThemeResource BrandPrimaryBrush}" HorizontalAlignment="Right" Text="{x:Bind SizeText}" />
-                                                    <TextBlock Style="{StaticResource CaptionTextStyle}" HorizontalAlignment="Right" Text="{x:Bind PartitionSummaryText}" />
-                                                </StackPanel>
+                                                        <Grid ColumnSpacing="12">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock
+                                                                Grid.Column="0"
+                                                                Style="{StaticResource CaptionTextStyle}"
+                                                                VerticalAlignment="Center"
+                                                                TextWrapping="Wrap"
+                                                                Text="Mặc định tự đánh dấu xóa phân vùng hệ điều hành + phân vùng ẩn (EFI, MSR, Recovery) và giữ nguyên phân vùng dữ liệu." />
+                                                            <ToggleSwitch
+                                                                Grid.Column="1"
+                                                                Style="{StaticResource AppToggleSwitchStyle}"
+                                                                Header="Làm sạch toàn bộ ổ này"
+                                                                OnContent="Xóa hết không chừa lại gì"
+                                                                OffContent="Giữ phân vùng dữ liệu"
+                                                                IsEnabled="{x:Bind CanCleanEntireDisk, Mode=OneWay}"
+                                                                IsOn="{x:Bind CleanEntireDisk, Mode=TwoWay}" />
+                                                        </Grid>
 
-                                                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                                    <ContentControl Style="{StaticResource BadgeWarningStyle}" Content="BitLocker: Đang bật" Visibility="{x:Bind BitLockerOnVisibility}" />
-                                                    <ContentControl Style="{StaticResource BadgeNeutralStyle}" Content="BitLocker: Tắt" Visibility="{x:Bind BitLockerOffVisibility}" />
-                                                    <ContentControl Style="{StaticResource BadgeSuccessStyle}" Content="{x:Bind HealthStatus}" />
-                                                </StackPanel>
-                                            </Grid>
+                                                        <Border
+                                                            Background="{ThemeResource WarningSubtleBrush}"
+                                                            BorderBrush="{ThemeResource WarningBrush}"
+                                                            BorderThickness="1"
+                                                            CornerRadius="{StaticResource RadiusMedium}"
+                                                            Padding="12,8"
+                                                            Visibility="{x:Bind CleanAllBlockedVisibility, Mode=OneWay}">
+                                                            <Grid ColumnSpacing="8">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <FontIcon Grid.Column="0" FontFamily="{StaticResource AppIconFontFamily}" Glyph="&#xE72E;" FontSize="14" Foreground="{ThemeResource WarningBrush}" VerticalAlignment="Center" />
+                                                                <TextBlock Grid.Column="1" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource WarningBrush}" FontWeight="SemiBold" TextWrapping="Wrap" Text="{x:Bind CleanAllBlockedReason, Mode=OneWay}" />
+                                                            </Grid>
+                                                        </Border>
+
+                                                        <Border
+                                                            Background="{ThemeResource ErrorSubtleBrush}"
+                                                            BorderBrush="{ThemeResource ErrorBrush}"
+                                                            BorderThickness="1"
+                                                            CornerRadius="{StaticResource RadiusMedium}"
+                                                            Padding="12,8"
+                                                            Visibility="{x:Bind CleanAllWarningVisibility, Mode=OneWay}">
+                                                            <Grid ColumnSpacing="8">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <FontIcon Grid.Column="0" FontFamily="{StaticResource AppIconFontFamily}" Glyph="&#xE7BA;" FontSize="14" Foreground="{ThemeResource ErrorBrush}" VerticalAlignment="Center" />
+                                                                <TextBlock Grid.Column="1" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource ErrorBrush}" FontWeight="SemiBold" TextWrapping="Wrap" Text="Chế độ Làm sạch toàn bộ đang bật: Chỉ xóa sạch toàn bộ phân vùng trên ổ cứng này (Clean Disk); các ổ cứng vật lý khác vẫn được giữ nguyên." />
+                                                            </Grid>
+                                                        </Border>
+                                                    </StackPanel>
+                                                </Border>
+                                            </StackPanel>
                                         </Border>
                                     </Grid>
                                 </DataTemplate>
@@ -513,150 +669,12 @@
                     </StackPanel>
                 </Border>
 
-                <!-- ===== BƯỚC 3: CHỌN PHÂN VÙNG XÓA / BẢO VỆ DATA / LÀM SẠCH TOÀN BỘ Ổ ===== -->
-                <Border Style="{StaticResource CardStyle}" Padding="24" Visibility="{x:Bind ViewModel.HasSelectedDisk, Mode=OneWay}" IsHitTestVisible="{x:Bind ViewModel.IsNotPreparing, Mode=OneWay}" Opacity="{x:Bind ViewModel.PreparingDimOpacity, Mode=OneWay}">
-                    <StackPanel Spacing="{StaticResource Spacing16}">
-                        <Grid ColumnSpacing="{StaticResource Spacing16}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-
-                            <Grid Grid.Column="0" ColumnSpacing="{StaticResource Spacing12}" VerticalAlignment="Center">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Width="28" Height="28" CornerRadius="14" Background="{ThemeResource BrandPrimaryBrush}" VerticalAlignment="Center">
-                                    <TextBlock Text="3" FontWeight="Bold" FontSize="13" Foreground="{ThemeResource TextOnBrandBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Border>
-                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Chọn phân vùng cần xóa &amp; bảo vệ phân vùng dữ liệu" TextWrapping="Wrap" />
-                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Mặc định tự đánh dấu xóa phân vùng hệ điều hành + phân vùng ẩn (EFI, MSR, Recovery) và giữ nguyên ổ dữ liệu." TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Grid>
-
-                            <ToggleSwitch
-                                Grid.Column="1"
-                                Style="{StaticResource AppToggleSwitchStyle}"
-                                Header="Làm sạch toàn bộ ổ này"
-                                OnContent="Xóa hết không chừa lại gì"
-                                OffContent="Giữ phân vùng dữ liệu"
-                                IsEnabled="{x:Bind ViewModel.SelectedDisk.CanCleanEntireDisk, Mode=OneWay}"
-                                IsOn="{x:Bind ViewModel.SelectedDisk.CleanEntireDisk, Mode=TwoWay}" />
-                        </Grid>
-
-                        <!-- Clean All Blocked Explanation -->
-                        <Border
-                            Background="{ThemeResource WarningSubtleBrush}"
-                            BorderBrush="{ThemeResource WarningBrush}"
-                            BorderThickness="1"
-                            CornerRadius="{StaticResource RadiusMedium}"
-                            Padding="16,12"
-                            Visibility="{x:Bind ViewModel.SelectedDisk.CleanAllBlockedVisibility, Mode=OneWay}">
-                            <Grid ColumnSpacing="{StaticResource Spacing12}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Grid.Column="0" FontFamily="{StaticResource AppIconFontFamily}" Glyph="&#xE72E;" FontSize="16" Foreground="{ThemeResource WarningBrush}" VerticalAlignment="Center" />
-                                <TextBlock
-                                    Grid.Column="1"
-                                    Style="{StaticResource BodySmallTextStyle}"
-                                    Foreground="{ThemeResource WarningBrush}"
-                                    FontWeight="SemiBold"
-                                    TextWrapping="Wrap"
-                                    Text="{x:Bind ViewModel.SelectedDisk.CleanAllBlockedReason, Mode=OneWay}" />
-                            </Grid>
-                        </Border>
-
-                        <!-- Clean All Danger Warning -->
-                        <Border
-                            Background="{ThemeResource ErrorSubtleBrush}"
-                            BorderBrush="{ThemeResource ErrorBrush}"
-                            BorderThickness="1"
-                            CornerRadius="{StaticResource RadiusMedium}"
-                            Padding="16,12"
-                            Visibility="{x:Bind ViewModel.SelectedDisk.CleanAllWarningVisibility, Mode=OneWay}">
-                            <Grid ColumnSpacing="{StaticResource Spacing12}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Grid.Column="0" FontFamily="{StaticResource AppIconFontFamily}" Glyph="&#xE7BA;" FontSize="16" Foreground="{ThemeResource ErrorBrush}" VerticalAlignment="Center" />
-                                <TextBlock
-                                    Grid.Column="1"
-                                    Style="{StaticResource BodySmallTextStyle}"
-                                    Foreground="{ThemeResource ErrorBrush}"
-                                    FontWeight="SemiBold"
-                                    Text="Chế độ Làm sạch toàn bộ đang bật: Chỉ xóa sạch toàn bộ phân vùng trên ổ cứng vật lý đang chọn ở Bước 2 (Clean Disk) trước khi tạo lại phân vùng mới; các ổ cứng vật lý khác vẫn được giữ nguyên." />
-                            </Grid>
-                        </Border>
-
-                        <!-- Real Partition List (including hidden EFI / MSR / Recovery) -->
-                        <Border BorderBrush="{ThemeResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusMedium}">
-                            <ListView
-                                ItemsSource="{x:Bind ViewModel.SelectedDisk.Partitions, Mode=OneWay}"
-                                SelectionMode="None"
-                                Padding="4">
-                                <ListView.ItemContainerStyle>
-                                    <Style TargetType="ListViewItem">
-                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                    </Style>
-                                </ListView.ItemContainerStyle>
-                                <ListView.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:InstallerPartitionItem">
-                                        <Grid Padding="12,10" ColumnSpacing="20">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="1.8*" />
-                                                    <ColumnDefinition Width="1.5*" />
-                                                    <ColumnDefinition Width="1.1*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-
-                                                <CheckBox
-                                                    Grid.Column="0"
-                                                    Style="{StaticResource AppCheckBoxStyle}"
-                                                    Content="Xóa"
-                                                    MinWidth="72"
-                                                    IsChecked="{x:Bind MarkedForDeletion, Mode=TwoWay}"
-                                                    IsEnabled="{x:Bind CanToggleIndividually, Mode=OneWay}" />
-
-                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                                                    <TextBlock Style="{StaticResource BodyTextStyle}" FontWeight="SemiBold" Text="{x:Bind DisplayTitle}" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind MetaLine}" TextWrapping="Wrap" />
-                                                </StackPanel>
-
-                                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
-                                                    <TextBlock Style="{StaticResource BodySmallTextStyle}" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" Text="{x:Bind RoleAndGuidText}" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{x:Bind OffsetText}" TextWrapping="Wrap" />
-                                                </StackPanel>
-
-                                                <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="2">
-                                                    <TextBlock Style="{StaticResource BodySmallTextStyle}" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" HorizontalAlignment="Right" Text="{x:Bind SizeText}" />
-                                                    <TextBlock Style="{StaticResource CaptionTextStyle}" HorizontalAlignment="Right" Text="{x:Bind BitLockerShortText}" />
-                                                </StackPanel>
-
-                                                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Right">
-                                                    <ContentControl Style="{StaticResource BadgeWarningStyle}" Content="BitLocker" Visibility="{x:Bind BitLockerOnVisibility}" />
-                                                    <ContentControl Style="{StaticResource BadgeErrorStyle}" Content="{x:Bind ActionBadgeText, Mode=OneWay}" Visibility="{x:Bind DeleteBadgeVisibility, Mode=OneWay}" />
-                                                    <ContentControl Style="{StaticResource BadgeSuccessStyle}" Content="{x:Bind ActionBadgeText, Mode=OneWay}" Visibility="{x:Bind ProtectBadgeVisibility, Mode=OneWay}" />
-                                                </StackPanel>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ListView.ItemTemplate>
-                            </ListView>
-                        </Border>
-                    </StackPanel>
-                </Border>
-
-                <!-- ===== BƯỚC 4: TÓM TẮT KỊCH BẢN TRƯỚC KHI CÀI ===== -->
+                <!-- ===== BƯỚC 3: TÓM TẮT KỊCH BẢN TRƯỚC KHI CÀI ===== -->
                 <Border Style="{StaticResource CardStyle}" Padding="24">
                     <StackPanel Spacing="{StaticResource Spacing16}">
                         <StackPanel Orientation="Horizontal" Spacing="{StaticResource Spacing12}" VerticalAlignment="Center">
                             <Border Width="28" Height="28" CornerRadius="14" Background="{ThemeResource BrandPrimaryBrush}">
-                                <TextBlock Text="4" FontWeight="Bold" FontSize="13" Foreground="{ThemeResource TextOnBrandBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <TextBlock Text="3" FontWeight="Bold" FontSize="13" Foreground="{ThemeResource TextOnBrandBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                             <StackPanel Spacing="2">
                                 <TextBlock Style="{StaticResource Heading3TextStyle}" Text="Tóm tắt kịch bản cài đặt" />
@@ -694,11 +712,33 @@
                             <TextBlock Grid.Row="4" Grid.Column="0" Style="{StaticResource LabelTextStyle}" Text="Chế độ dọn ổ" />
                             <TextBlock Grid.Row="4" Grid.Column="1" Style="{StaticResource BodySmallTextStyle}" FontWeight="SemiBold" Foreground="{ThemeResource BrandPrimaryBrush}" Text="{x:Bind ViewModel.SummaryModeText, Mode=OneWay}" />
 
-                            <TextBlock Grid.Row="5" Grid.Column="0" Style="{StaticResource LabelTextStyle}" Text="Phân vùng sẽ xóa" />
-                            <TextBlock Grid.Row="5" Grid.Column="1" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource ErrorBrush}" Text="{x:Bind ViewModel.SummaryDeleteText, Mode=OneWay}" />
+                            <TextBlock Grid.Row="5" Grid.Column="0" Style="{StaticResource LabelTextStyle}" Text="Phân vùng sẽ xóa" VerticalAlignment="Center" />
+                            <ScrollViewer Grid.Row="5" Grid.Column="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                <ItemsRepeater ItemsSource="{x:Bind ViewModel.DeleteSummaryChips}">
+                                    <ItemsRepeater.Layout>
+                                        <StackLayout Orientation="Horizontal" Spacing="6" />
+                                    </ItemsRepeater.Layout>
+                                    <ItemsRepeater.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <ContentControl Style="{StaticResource BadgeErrorStyle}" Content="{x:Bind}" />
+                                        </DataTemplate>
+                                    </ItemsRepeater.ItemTemplate>
+                                </ItemsRepeater>
+                            </ScrollViewer>
 
-                            <TextBlock Grid.Row="6" Grid.Column="0" Style="{StaticResource LabelTextStyle}" Text="Phân vùng được bảo vệ" />
-                            <TextBlock Grid.Row="6" Grid.Column="1" Style="{StaticResource BodySmallTextStyle}" Foreground="{ThemeResource SuccessBrush}" Text="{x:Bind ViewModel.SummaryProtectText, Mode=OneWay}" />
+                            <TextBlock Grid.Row="6" Grid.Column="0" Style="{StaticResource LabelTextStyle}" Text="Phân vùng được bảo vệ" VerticalAlignment="Center" />
+                            <ScrollViewer Grid.Row="6" Grid.Column="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                <ItemsRepeater ItemsSource="{x:Bind ViewModel.ProtectSummaryChips}">
+                                    <ItemsRepeater.Layout>
+                                        <StackLayout Orientation="Horizontal" Spacing="6" />
+                                    </ItemsRepeater.Layout>
+                                    <ItemsRepeater.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <ContentControl Style="{StaticResource BadgeSuccessStyle}" Content="{x:Bind}" />
+                                        </DataTemplate>
+                                    </ItemsRepeater.ItemTemplate>
+                                </ItemsRepeater>
+                            </ScrollViewer>
                         </Grid>
 
                         <!-- Safety Validation Banners -->
@@ -801,95 +841,89 @@
                             </Border>
                         </StackPanel>
 
-                        <!-- Optional Microsoft Office Customization -->
-                        <StackPanel Spacing="{StaticResource Spacing8}" IsHitTestVisible="{x:Bind ViewModel.IsNotPreparing, Mode=OneWay}" Opacity="{x:Bind ViewModel.PreparingDimOpacity, Mode=OneWay}">
-                            <CheckBox
-                                Style="{StaticResource AppCheckBoxStyle}"
-                                IsChecked="{x:Bind ViewModel.InstallOffice, Mode=TwoWay}"
-                                Content="Cài đặt Microsoft Office tự động (tùy chọn thành phần con)" />
-
-                            <Border
-                                Background="{ThemeResource SurfaceSecondaryBrush}"
-                                BorderBrush="{ThemeResource BorderSubtleBrush}"
-                                BorderThickness="1"
-                                CornerRadius="{StaticResource RadiusMedium}"
-                                Padding="14"
-                                Visibility="{x:Bind ViewModel.OfficeOptionsVisibility, Mode=OneWay}">
-                                <StackPanel Spacing="{StaticResource Spacing12}">
-                                    <StackPanel Spacing="4">
-                                        <TextBlock Style="{StaticResource LabelTextStyle}" Text="Phiên bản Office" />
-                                        <ComboBox
-                                            Style="{StaticResource InputComboBoxStyle}"
-                                            HorizontalAlignment="Stretch"
-                                            ItemsSource="{x:Bind ViewModel.OfficeEditions}"
-                                            SelectedItem="{x:Bind ViewModel.SelectedOfficeEdition, Mode=TwoWay}">
-                                            <ComboBox.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:OfficeEditionOption">
-                                                    <TextBlock Text="{x:Bind DisplayName}" />
-                                                </DataTemplate>
-                                            </ComboBox.ItemTemplate>
-                                        </ComboBox>
-                                    </StackPanel>
-
-                                    <StackPanel Spacing="4">
-                                        <TextBlock Style="{StaticResource LabelTextStyle}" Text="Chọn thành phần Office cần cài (bỏ tích những mục không cần thiết)" />
-                                        <ItemsRepeater ItemsSource="{x:Bind ViewModel.OfficeApps}">
-                                            <ItemsRepeater.Layout>
-                                                <UniformGridLayout MinItemWidth="150" MinRowSpacing="4" MinColumnSpacing="12" ItemsStretch="Fill" />
-                                            </ItemsRepeater.Layout>
-                                            <ItemsRepeater.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:SelectableOfficeAppItem">
-                                                    <CheckBox
-                                                        Style="{StaticResource AppCheckBoxStyle}"
-                                                        IsChecked="{x:Bind IsIncluded, Mode=TwoWay}"
-                                                        Content="{x:Bind DisplayName}" />
-                                                </DataTemplate>
-                                            </ItemsRepeater.ItemTemplate>
-                                        </ItemsRepeater>
-                                    </StackPanel>
+                        <!-- Optional Microsoft Office Customization (Collapsible) -->
+                        <Expander
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            IsExpanded="{x:Bind ViewModel.IsOfficeExpanded, Mode=TwoWay}"
+                            IsHitTestVisible="{x:Bind ViewModel.IsNotPreparing, Mode=OneWay}"
+                            Opacity="{x:Bind ViewModel.PreparingDimOpacity, Mode=OneWay}">
+                            <Expander.Header>
+                                <CheckBox
+                                    Style="{StaticResource AppCheckBoxStyle}"
+                                    IsChecked="{x:Bind ViewModel.InstallOffice, Mode=TwoWay}"
+                                    Content="Cài đặt Microsoft Office tự động (bấm mở rộng để chọn phiên bản &amp; ứng dụng con)" />
+                            </Expander.Header>
+                            <StackPanel Spacing="{StaticResource Spacing12}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Style="{StaticResource LabelTextStyle}" Text="Phiên bản Office" />
+                                    <ComboBox
+                                        Style="{StaticResource InputComboBoxStyle}"
+                                        HorizontalAlignment="Stretch"
+                                        ItemsSource="{x:Bind ViewModel.OfficeEditions}"
+                                        SelectedItem="{x:Bind ViewModel.SelectedOfficeEdition, Mode=TwoWay}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:OfficeEditionOption">
+                                                <TextBlock Text="{x:Bind DisplayName}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
                                 </StackPanel>
-                            </Border>
-                        </StackPanel>
 
-                        <Rectangle Style="{StaticResource DividerStyle}" />
+                                <StackPanel Spacing="4">
+                                    <TextBlock Style="{StaticResource LabelTextStyle}" Text="Chọn thành phần Office cần cài (bỏ tích những mục không cần thiết)" />
+                                    <ItemsRepeater ItemsSource="{x:Bind ViewModel.OfficeApps}">
+                                        <ItemsRepeater.Layout>
+                                            <UniformGridLayout MinItemWidth="150" MinRowSpacing="4" MinColumnSpacing="12" ItemsStretch="Fill" />
+                                        </ItemsRepeater.Layout>
+                                        <ItemsRepeater.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:SelectableOfficeAppItem">
+                                                <CheckBox
+                                                    Style="{StaticResource AppCheckBoxStyle}"
+                                                    IsChecked="{x:Bind IsIncluded, Mode=TwoWay}"
+                                                    Content="{x:Bind DisplayName}" />
+                                            </DataTemplate>
+                                        </ItemsRepeater.ItemTemplate>
+                                    </ItemsRepeater>
+                                </StackPanel>
+                            </StackPanel>
+                        </Expander>
 
-                        <!-- Unattend OOBE Bypass & Local User Account -->
-                        <StackPanel Spacing="{StaticResource Spacing8}" IsHitTestVisible="{x:Bind ViewModel.IsNotPreparing, Mode=OneWay}" Opacity="{x:Bind ViewModel.PreparingDimOpacity, Mode=OneWay}">
-                            <CheckBox
-                                Style="{StaticResource AppCheckBoxStyle}"
-                                IsChecked="{x:Bind ViewModel.EnableUnattendOobe, Mode=TwoWay}"
-                                Content="Tự động bỏ qua màn hình hỏi OOBE &amp; tạo sẵn tài khoản Windows (Unattend)" />
+                        <!-- Unattend OOBE Bypass & Local User Account (Collapsible) -->
+                        <Expander
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            IsExpanded="{x:Bind ViewModel.IsUnattendExpanded, Mode=TwoWay}"
+                            IsHitTestVisible="{x:Bind ViewModel.IsNotPreparing, Mode=OneWay}"
+                            Opacity="{x:Bind ViewModel.PreparingDimOpacity, Mode=OneWay}">
+                            <Expander.Header>
+                                <CheckBox
+                                    Style="{StaticResource AppCheckBoxStyle}"
+                                    IsChecked="{x:Bind ViewModel.EnableUnattendOobe, Mode=TwoWay}"
+                                    Content="Tự động bỏ qua màn hình hỏi OOBE &amp; tạo sẵn tài khoản Windows (bấm mở rộng để đổi tên tài khoản)" />
+                            </Expander.Header>
+                            <Grid ColumnSpacing="{StaticResource Spacing16}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="260" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
 
-                            <Border
-                                Background="{ThemeResource SurfaceSecondaryBrush}"
-                                BorderBrush="{ThemeResource BorderSubtleBrush}"
-                                BorderThickness="1"
-                                CornerRadius="{StaticResource RadiusMedium}"
-                                Padding="14"
-                                Visibility="{x:Bind ViewModel.UnattendOptionsVisibility, Mode=OneWay}">
-                                <Grid ColumnSpacing="{StaticResource Spacing16}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="260" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Spacing="4">
+                                    <TextBlock Style="{StaticResource LabelTextStyle}" Text="Tên tài khoản Windows (Local)" />
+                                    <TextBox
+                                        Style="{StaticResource InputTextBoxStyle}"
+                                        PlaceholderText="User"
+                                        Text="{x:Bind ViewModel.WindowsAccountName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
 
-                                    <StackPanel Grid.Column="0" Spacing="4">
-                                        <TextBlock Style="{StaticResource LabelTextStyle}" Text="Tên tài khoản Windows (Local)" />
-                                        <TextBox
-                                            Style="{StaticResource InputTextBoxStyle}"
-                                            PlaceholderText="User"
-                                            Text="{x:Bind ViewModel.WindowsAccountName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                    </StackPanel>
-
-                                    <CheckBox
-                                        Grid.Column="1"
-                                        VerticalAlignment="Bottom"
-                                        Style="{StaticResource AppCheckBoxStyle}"
-                                        IsChecked="{x:Bind ViewModel.AutoLogonFirstBoot, Mode=TwoWay}"
-                                        Content="Tự đăng nhập vào Desktop lần đầu (để cài App tự động ngay)" />
-                                </Grid>
-                            </Border>
-                        </StackPanel>
+                                <CheckBox
+                                    Grid.Column="1"
+                                    VerticalAlignment="Bottom"
+                                    Style="{StaticResource AppCheckBoxStyle}"
+                                    IsChecked="{x:Bind ViewModel.AutoLogonFirstBoot, Mode=TwoWay}"
+                                    Content="Tự đăng nhập vào Desktop lần đầu (để cài App tự động ngay)" />
+                            </Grid>
+                        </Expander>
 
                         <!-- Pre-install Automation Options (Driver Backup & BitLocker & Tweaks) -->
                         <StackPanel Spacing="{StaticResource Spacing8}" IsHitTestVisible="{x:Bind ViewModel.IsNotPreparing, Mode=OneWay}" Opacity="{x:Bind ViewModel.PreparingDimOpacity, Mode=OneWay}">
