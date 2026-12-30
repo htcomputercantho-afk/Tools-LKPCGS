@@ -191,6 +191,7 @@
                                 <TextBlock Text="3. Tùy chọn sau khi vào Windows mới &amp; Thực thi" FontSize="14" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8" />
 
                                 <CheckBox x:Name="BypassWin11Check" Content="Bypass kiểm tra phần cứng Windows 11 (TPM 2.0, Secure Boot, RAM, CPU)" Margin="0,2" FontWeight="SemiBold" />
+                                <TextBlock x:Name="Win11HardwareBadge" Text="Đang kiểm tra TPM 2.0 &amp; Secure Boot..." Margin="22,0,0,4" FontSize="11.5" Foreground="#64748B" TextWrapping="Wrap" />
                                 <CheckBox x:Name="UnattendCheck" Content="Tự động bỏ qua OOBE &amp; tạo sẵn tài khoản Local (tự đăng nhập lần đầu)" IsChecked="True" Margin="0,2" />
                                 <StackPanel Orientation="Horizontal" Margin="22,2,0,4">
                                     <TextBlock Text="Tên tài khoản:" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="#475569" />
@@ -235,10 +236,22 @@
 
                                 <StackPanel Orientation="Horizontal" Margin="0,14,0,8">
                                     <Button x:Name="DeployBtn" Style="{StaticResource PrimaryBtn}" Content="Bắt đầu cài đặt Windows" Click="OnStartDeployClick" Margin="0,0,10,0" />
-                                    <Button x:Name="RebootBtn" Style="{StaticResource PrimaryBtn}" Content="Khởi động lại vào Windows mới" Click="OnRebootClick" Visibility="Collapsed" />
+                                    <Button x:Name="RebootBtn" Style="{StaticResource SuccessBtn}" Content="Khởi động lại vào Windows mới" Click="OnRebootClick" Visibility="Collapsed" />
                                 </StackPanel>
 
-                                <TextBox x:Name="LogBox" Height="150" Visibility="Collapsed" IsReadOnly="True" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" FontFamily="Consolas" FontSize="11.5" Background="#0F172A" Foreground="#E2E8F0" Padding="8" />
+                                <Border x:Name="DeployProgressPanel" Visibility="Collapsed" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,4,0,8">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,6">
+                                            <TextBlock x:Name="DeployProgressLabel" Text="Đang chuẩn bị triển khai..." FontSize="12.5" FontWeight="SemiBold" Foreground="#0F172A" />
+                                            <TextBlock x:Name="DeployProgressPercent" Text="0%" FontSize="12.5" FontWeight="Bold" Foreground="#0067C0" HorizontalAlignment="Right" />
+                                        </Grid>
+                                        <ProgressBar x:Name="DeployProgressBar" Height="10" Minimum="0" Maximum="100" Value="0" Foreground="#0067C0" Background="#E2E8F0" BorderThickness="0" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border x:Name="LogContainer" Visibility="Collapsed" Background="#0F172A" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="8" Padding="6">
+                                    <RichTextBox x:Name="LogBox" Height="170" IsReadOnly="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11.5" Background="Transparent" Foreground="#E2E8F0" BorderThickness="0" Padding="4" />
+                                </Border>
                             </StackPanel>
                         </Border>
                     </StackPanel>

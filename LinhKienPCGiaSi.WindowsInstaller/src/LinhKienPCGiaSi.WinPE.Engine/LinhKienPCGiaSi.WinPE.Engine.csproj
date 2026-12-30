@@ -15,4 +15,8 @@
     <ProjectReference Include="..\LinhKienPCGiaSi.WindowsInstaller.Core\LinhKienPCGiaSi.WindowsInstaller.Core.csproj" />
     <ProjectReference Include="..\LinhKienPCGiaSi.WindowsInstaller.Infrastructure\LinhKienPCGiaSi.WindowsInstaller.Infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\wimlib\wimlib-imagex.exe" />
+    <EmbeddedResource Include="Assets\wimlib\libwim-15.dll" />
+  </ItemGroup>
 </Project>

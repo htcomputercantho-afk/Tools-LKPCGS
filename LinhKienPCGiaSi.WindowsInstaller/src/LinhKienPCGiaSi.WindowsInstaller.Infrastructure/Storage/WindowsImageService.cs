@@ -56,46 +56,8 @@ public sealed partial class WindowsImageService : IWindowsImageService
 
     private static async Task<IReadOnlyList<WindowsImageEdition>> InspectIsoFileAsync(string isoPath, CancellationToken cancellationToken)
     {
-        string? mountedLetter = null;
-        try
-        {
-            var escaped = isoPath.Replace("'", "''", StringComparison.Ordinal);
-            var mountOutput = await RunProcessAsync(
-                "powershell.exe",
-                $"-NoProfile -Command \"$img = Mount-DiskImage -ImagePath '{escaped}' -PassThru; ($img | Get-Volume).DriveLetter\"",
-                cancellationToken);
-
-            mountedLetter = mountOutput.Trim().Split('\n', StringSplitOptions.RemoveEmptyEntries).LastOrDefault()?.Trim();
-            if (string.IsNullOrEmpty(mountedLetter) || mountedLetter.Length != 1 || !char.IsLetter(mountedLetter[0]))
-            {
-                return [];
-            }
-
-            var sourcesDir = Path.Combine($"{mountedLetter}:\\", "sources");
-            var wimPath = Path.Combine(sourcesDir, "install.wim");
-            if (!File.Exists(wimPath))
-            {
-                wimPath = Path.Combine(sourcesDir, "install.esd");
-            }
-
-            if (!File.Exists(wimPath))
-            {
-                return [];
-            }
-
-            return await InspectWimFileAsync(wimPath, cancellationToken);
-        }
-        finally
-        {
-            if (!string.IsNullOrEmpty(mountedLetter))
-            {
-                var escaped = isoPath.Replace("'", "''", StringComparison.Ordinal);
-                _ = await RunProcessAsync(
-                    "powershell.exe",
-                    $"-NoProfile -Command \"Dismount-DiskImage -ImagePath '{escaped}' -ErrorAction SilentlyContinue\"",
-                    CancellationToken.None);
-            }
-        }
+        await using var isoSession = await IsoMountHelper.MountOrExtractInstallImageAsync(isoPath, cancellationToken);
+        return await InspectWimFileAsync(isoSession.InstallImagePath, cancellationToken);
     }
 
     private static async Task<IReadOnlyList<WindowsImageEdition>> InspectWimFileAsync(string wimPath, CancellationToken cancellationToken)

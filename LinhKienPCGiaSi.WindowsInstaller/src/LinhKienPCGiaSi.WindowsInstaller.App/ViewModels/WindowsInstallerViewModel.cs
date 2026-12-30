@@ -1388,65 +1388,14 @@ public sealed partial class WindowsInstallerViewModel : ObservableObject
 
     private Task DetectWin11HardwareCompatibilityAsync()
     {
-        var hasSecureBoot = false;
-        var hasTpm20 = false;
-
-        try
-        {
-            using var sbKey = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State");
-            if (sbKey?.GetValue("UEFISecureBootEnabled") is int sbVal && sbVal == 1)
-            {
-                hasSecureBoot = true;
-            }
-        }
-        catch
-        {
-            hasSecureBoot = false;
-        }
-
-        try
-        {
-            using var searcher = new System.Management.ManagementObjectSearcher(
-                @"root\CIMV2\Security\MicrosoftTpm",
-                "SELECT SpecVersion, IsEnabled_InitialValue, IsActivated_InitialValue FROM Win32_Tpm");
-            foreach (var obj in searcher.Get())
-            {
-                var spec = obj["SpecVersion"]?.ToString() ?? string.Empty;
-                var enabled = obj["IsEnabled_InitialValue"] as bool? ?? false;
-                var activated = obj["IsActivated_InitialValue"] as bool? ?? false;
-                if (enabled && activated && spec.StartsWith("2.0", StringComparison.OrdinalIgnoreCase))
-                {
-                    hasTpm20 = true;
-                    break;
-                }
-            }
-        }
-        catch
-        {
-            hasTpm20 = false;
-        }
-
-        var missing = new List<string>();
-        if (!hasTpm20)
-        {
-            missing.Add("TPM 2.0");
-        }
-        if (!hasSecureBoot)
-        {
-            missing.Add("Secure Boot");
-        }
-
-        var supported = missing.Count == 0;
-        var badge = supported
-            ? "Phần cứng hỗ trợ chuẩn Win 11 (TPM 2.0 + Secure Boot)"
-            : $"Thiếu {string.Join(" & ", missing)} — đã tự bật Bypass";
+        var hw = Infrastructure.Hardware.Win11HardwareChecker.Detect();
 
         _dispatcher.Post(() =>
         {
-            IsWin11HardwareSupported = supported;
+            IsWin11HardwareSupported = hw.IsSupported;
             IsCheckingWin11Hardware = false;
-            BypassWin11Requirements = !supported;
-            Win11HardwareCheckBadgeText = badge;
+            BypassWin11Requirements = hw.NeedBypass;
+            Win11HardwareCheckBadgeText = hw.StatusText;
         });
 
         return Task.CompletedTask;

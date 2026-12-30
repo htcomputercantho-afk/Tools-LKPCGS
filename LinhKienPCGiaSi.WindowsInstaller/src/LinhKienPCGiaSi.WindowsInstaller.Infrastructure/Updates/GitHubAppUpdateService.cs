@@ -296,6 +296,37 @@ $form.Add_Shown({ $timer.Start() })
 [void][System.Windows.Forms.Application]::Run($form)
 """;
 
+        if (!Storage.IsoMountHelper.IsPowerShellAvailable())
+        {
+            var batPath = Path.Combine(tempDir, "apply-update.cmd");
+            var batContent = $$"""
+@echo off
+title Tools LKPCGS - Dang cap nhat {{update.LatestVersion}}
+set /a tries=0
+:waitloop
+set /a tries+=1
+if %tries% GTR 40 goto fail
+ping -n 2 127.0.0.1 >nul
+copy /Y "{{downloadedExe}}" "{{currentExe}}" >nul 2>&1
+if errorlevel 1 goto waitloop
+start "" "{{currentExe}}"
+ping -n 3 127.0.0.1 >nul
+rmdir /s /q "{{tempDir}}" >nul 2>&1
+:fail
+""";
+            await File.WriteAllTextAsync(batPath, batContent, Encoding.ASCII, cancellationToken);
+            _logger.LogInformation("Đang khởi chạy trình cập nhật (WinPE cmd) lên phiên bản {Version}...", update.LatestVersion);
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "cmd.exe",
+                Arguments = $"/c \"{batPath}\"",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            });
+            Environment.Exit(0);
+            return;
+        }
+
         await File.WriteAllTextAsync(psPath, psContent, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true), cancellationToken);
 
         _logger.LogInformation("Đang khởi chạy trình cập nhật lên phiên bản {Version}...", update.LatestVersion);

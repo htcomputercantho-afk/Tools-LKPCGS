@@ -1,0 +1,52 @@
+<Window x:Class="LinhKienPCGiaSi.PeApp.PeDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="480" SizeToContent="Height" MinHeight="190" MaxHeight="520"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Background="#FFFFFF">
+    <Border BorderBrush="#CBD5E1" BorderThickness="1">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="4" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Top accent bar -->
+            <Border x:Name="AccentBar" Grid.Row="0" Background="#2563EB" />
+
+            <!-- Title bar (draggable) -->
+            <Border Grid.Row="1" Padding="18,14,14,8" Background="#FFFFFF" MouseLeftButtonDown="OnHeaderMouseDown">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="IconBadge" Grid.Column="0" Width="34" Height="34" CornerRadius="17" Background="#DBEAFE" Margin="0,0,12,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="IconGlyph" Text="i" FontSize="16" FontWeight="Bold" Foreground="#1D4ED8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock x:Name="TitleText" Grid.Column="1" Text="Thông báo" FontSize="15" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    <Button Grid.Column="2" Content="✕" Width="28" Height="28" Background="Transparent" BorderThickness="0" Foreground="#64748B" FontSize="13" Cursor="Hand" Click="OnCancelClick" VerticalAlignment="Top" />
+                </Grid>
+            </Border>
+
+            <!-- Message body -->
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" MaxHeight="300" Padding="64,2,20,16">
+                <TextBlock x:Name="MessageText" FontSize="13" Foreground="#334155" TextWrapping="Wrap" LineHeight="20" />
+            </ScrollViewer>
+
+            <!-- Action footer -->
+            <Border Grid.Row="3" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" Padding="18,12">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="CancelBtn" Style="{StaticResource SecondaryBtn}" Content="Hủy" Click="OnCancelClick" Margin="0,0,8,0" MinWidth="84" Visibility="Collapsed" />
+                    <Button x:Name="PrimaryBtn" Style="{StaticResource PrimaryBtn}" Content="Đóng" Click="OnPrimaryClick" MinWidth="96" IsDefault="True" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

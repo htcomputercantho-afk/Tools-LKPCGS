@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
-using System.Management;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -247,47 +246,17 @@ public partial class MainWindow : Window
 
     private async Task InitializeAsync()
     {
-        var t1 = Task.Run(DetectWin11HardwareValue);
+        var t1 = Task.Run(Win11HardwareChecker.Detect);
         var t2 = RefreshDisksAsync();
         var t3 = RefreshBitLockerAsync();
 
-        var needBypass = await t1;
-        BypassWin11Check.IsChecked = needBypass;
+        var hw = await t1;
+        BypassWin11Check.IsChecked = hw.NeedBypass;
+        Win11HardwareBadge.Text = hw.StatusText;
+        Win11HardwareBadge.Foreground = new SolidColorBrush(
+            hw.IsSupported ? Color.FromRgb(21, 128, 61) : Color.FromRgb(180, 83, 9));
         ScanWindowsTargets();
         await Task.WhenAll(t2, t3);
-    }
-
-    private static bool DetectWin11HardwareValue()
-    {
-        var hasSecureBoot = false;
-        var hasTpm20 = false;
-        try
-        {
-            using var sbKey = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State");
-            hasSecureBoot = sbKey?.GetValue("UEFISecureBootEnabled") is int sbVal && sbVal == 1;
-        }
-        catch { }
-
-        try
-        {
-            using var searcher = new ManagementObjectSearcher(
-                @"root\CIMV2\Security\MicrosoftTpm",
-                "SELECT SpecVersion, IsEnabled_InitialValue, IsActivated_InitialValue FROM Win32_Tpm");
-            foreach (var obj in searcher.Get())
-            {
-                var spec = obj["SpecVersion"]?.ToString() ?? string.Empty;
-                var enabled = obj["IsEnabled_InitialValue"] as bool? ?? false;
-                var activated = obj["IsActivated_InitialValue"] as bool? ?? false;
-                if (enabled && activated && spec.StartsWith("2.0", StringComparison.OrdinalIgnoreCase))
-                {
-                    hasTpm20 = true;
-                    break;
-                }
-            }
-        }
-        catch { }
-
-        return !(hasSecureBoot && hasTpm20);
     }
 
     private async Task RefreshDisksAsync()
@@ -406,7 +375,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Không tải được danh sách ISO từ Google Drive (kiểm tra kết nối mạng): {ex.Message}", "Lỗi", MessageBoxButton.OK, MessageBoxImage.Warning);
+            PeDialog.Warning(this, "Không tải được danh sách ISO", $"Không tải được danh sách ISO từ Google Drive (kiểm tra kết nối mạng): {ex.Message}");
         }
         finally
         {
@@ -427,7 +396,7 @@ public partial class MainWindow : Window
     {
         if (DriveIsoCombo.SelectedItem is not PeDriveIsoItem selected)
         {
-            MessageBox.Show("Vui lòng chọn tệp ISO cần tải.", "Thiếu thông tin", MessageBoxButton.OK, MessageBoxImage.Warning);
+            PeDialog.Warning(this, "Thiếu thông tin", "Vui lòng chọn tệp ISO cần tải.");
             return;
         }
 
@@ -469,7 +438,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Lỗi tải ISO: {ex.Message}", "Lỗi", MessageBoxButton.OK, MessageBoxImage.Error);
+            PeDialog.Error(this, "Lỗi tải ISO", $"Lỗi tải ISO: {ex.Message}");
         }
         finally
         {
@@ -526,7 +495,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Không đọc được bộ cài: {ex.Message}", "Lỗi", MessageBoxButton.OK, MessageBoxImage.Error);
+            PeDialog.Error(this, "Lỗi đọc bộ cài", $"Không đọc được bộ cài: {ex.Message}");
         }
         finally
         {
@@ -542,45 +511,41 @@ public partial class MainWindow : Window
 
         if (string.IsNullOrWhiteSpace(imagePath) || edition is null || disk is null)
         {
-            MessageBox.Show("Vui lòng chọn đầy đủ tệp ISO/WIM/ESD, phiên bản Windows và ổ cứng đích.", "Thiếu thông tin", MessageBoxButton.OK, MessageBoxImage.Warning);
+            PeDialog.Warning(this, "Thiếu thông tin", "Vui lòng chọn đầy đủ tệp ISO/WIM/ESD, phiên bản Windows và ổ cứng đích.");
             return;
         }
 
         if (_isWinPe)
         {
-            var confirm = MessageBox.Show(
-                $"Xác nhận cài đặt {edition.Name} lên Disk {disk.Source.Number} ({disk.Source.Model})?\nCác phân vùng đánh dấu Đỏ sẽ bị XÓA sạch!",
+            var confirm = PeDialog.Confirm(
+                this,
                 "Xác nhận cài đặt Windows",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning);
-            if (confirm != MessageBoxResult.Yes)
+                $"Xác nhận cài đặt {edition.Name} lên Disk {disk.Source.Number} ({disk.Source.Model})?\nCác phân vùng đánh dấu Đỏ sẽ bị XÓA sạch!",
+                "Cài đặt ngay",
+                "Hủy");
+            if (!confirm)
             {
                 return;
             }
         }
 
         DeployBtn.IsEnabled = false;
-        LogBox.Visibility = Visibility.Visible;
-        LogBox.Clear();
-        string? mountedIsoPath = null;
+        LogContainer.Visibility = Visibility.Visible;
+        DeployProgressPanel.Visibility = Visibility.Visible;
+        DeployProgressBar.Value = 0;
+        DeployProgressPercent.Text = "0%";
+        DeployProgressLabel.Text = "Đang chuẩn bị triển khai...";
+        LogBox.Document.Blocks.Clear();
+        IsoMountHelper.IsoMountSession? mountedIsoSession = null;
 
         try
         {
             var applyImagePath = imagePath;
             if (string.Equals(Path.GetExtension(imagePath), ".iso", StringComparison.OrdinalIgnoreCase) && _isWinPe)
             {
-                AppendLog("-> Dang mount tep ISO...");
-                var mountedDrive = await MountIsoAsync(imagePath);
-                if (string.IsNullOrWhiteSpace(mountedDrive))
-                {
-                    MessageBox.Show("Không mount được tệp ISO trong WinPE này. Hãy dùng file install.wim/install.esd trực tiếp hoặc mount ISO trước bằng UltraISO/ImDisk.", "Lỗi Mount ISO", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-
-                mountedIsoPath = imagePath;
-                var wim = Path.Combine($"{mountedDrive}:\\", "sources", "install.wim");
-                var esd = Path.Combine($"{mountedDrive}:\\", "sources", "install.esd");
-                applyImagePath = File.Exists(wim) ? wim : File.Exists(esd) ? esd : throw new FileNotFoundException("Không tìm thấy sources\\install.wim hoặc install.esd trong ISO.");
+                AppendLog("-> Dang mount tep ISO (khong can PowerShell)...");
+                mountedIsoSession = await IsoMountHelper.MountOrExtractInstallImageAsync(imagePath, CancellationToken.None);
+                applyImagePath = mountedIsoSession.InstallImagePath;
                 AppendLog($"-> Da tim thay bo cai: {applyImagePath}");
             }
 
@@ -642,31 +607,33 @@ public partial class MainWindow : Window
 
             if (code == 0)
             {
+                DeployProgressBar.Value = 100;
+                DeployProgressPercent.Text = "100%";
+                DeployProgressLabel.Text = _isWinPe ? "Cài đặt Windows hoàn tất!" : "Kiểm tra kịch bản hoàn tất!";
                 if (_isWinPe)
                 {
                     RebootBtn.Visibility = Visibility.Visible;
                 }
-                MessageBox.Show(
-                    _isWinPe ? "Cài đặt Windows hoàn tất! Bạn có thể bấm 'Khởi động lại vào Windows mới' để tiếp tục." : "Kiểm tra kịch bản cài đặt hợp lệ! (Xem chi tiết ở khung nhật ký bên dưới).",
+                PeDialog.Success(
+                    this,
                     "Hoàn tất",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                    _isWinPe ? "Cài đặt Windows hoàn tất! Bạn có thể bấm 'Khởi động lại vào Windows mới' để tiếp tục." : "Kiểm tra kịch bản cài đặt hợp lệ! (Xem chi tiết ở khung nhật ký bên dưới).");
             }
             else
             {
-                MessageBox.Show($"Tiến trình kết thúc với mã {code}. Vui lòng kiểm tra nhật ký.", "Cảnh báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+                PeDialog.Warning(this, "Cảnh báo", $"Tiến trình kết thúc với mã {code}. Vui lòng kiểm tra nhật ký.");
             }
         }
         catch (Exception ex)
         {
             AppendLog($"[LOI] {ex.Message}");
-            MessageBox.Show(ex.Message, "Lỗi triển khai", MessageBoxButton.OK, MessageBoxImage.Error);
+            PeDialog.Error(this, "Lỗi triển khai", ex.Message);
         }
         finally
         {
-            if (mountedIsoPath is not null)
+            if (mountedIsoSession is not null)
             {
-                await DismountIsoAsync(mountedIsoPath);
+                await mountedIsoSession.DisposeAsync();
             }
             DeployBtn.IsEnabled = true;
         }
@@ -681,17 +648,18 @@ public partial class MainWindow : Window
             var info = await _updateService.CheckForUpdateAsync();
             if (!info.IsUpdateAvailable)
             {
-                MessageBox.Show($"Bạn đang dùng phiên bản mới nhất (v{info.CurrentVersion}).", "Cập nhật Tools-LKPCGS-PE", MessageBoxButton.OK, MessageBoxImage.Information);
+                PeDialog.Info(this, "Cập nhật Tools-LKPCGS-PE", $"Bạn đang dùng phiên bản mới nhất (v{info.CurrentVersion}).");
                 return;
             }
 
             var notes = string.IsNullOrWhiteSpace(info.ReleaseNotes) ? "" : $"\n\nThay đổi:\n{info.ReleaseNotes}";
-            var confirm = MessageBox.Show(
-                $"Đã có bản mới v{info.LatestVersion} (hiện tại: v{info.CurrentVersion}).{notes}\n\nBạn có muốn tải và cập nhật ngay không?",
+            var confirm = PeDialog.Confirm(
+                this,
                 "Có bản cập nhật mới",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Information);
-            if (confirm != MessageBoxResult.Yes)
+                $"Đã có bản mới v{info.LatestVersion} (hiện tại: v{info.CurrentVersion}).{notes}\n\nBạn có muốn tải và cập nhật ngay không?",
+                "Cập nhật ngay",
+                "Để sau");
+            if (!confirm)
             {
                 return;
             }
@@ -709,7 +677,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Không kiểm tra/cập nhật được (kiểm tra kết nối mạng): {ex.Message}", "Lỗi cập nhật", MessageBoxButton.OK, MessageBoxImage.Warning);
+            PeDialog.Warning(this, "Lỗi cập nhật", $"Không kiểm tra/cập nhật được (kiểm tra kết nối mạng): {ex.Message}");
         }
         finally
         {
@@ -966,11 +934,11 @@ public partial class MainWindow : Window
             {
                 await _bitLocker.DisableAndWaitAsync(drive);
                 await RefreshBitLockerAsync();
-                MessageBox.Show($"Đã tắt BitLocker hoàn tất trên ổ {drive}.", "Thành công", MessageBoxButton.OK, MessageBoxImage.Information);
+                PeDialog.Success(this, "Thành công", $"Đã tắt BitLocker hoàn tất trên ổ {drive}.");
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Lỗi tắt BitLocker", MessageBoxButton.OK, MessageBoxImage.Error);
+                PeDialog.Error(this, "Lỗi tắt BitLocker", ex.Message);
             }
         }
     }
@@ -992,48 +960,61 @@ public partial class MainWindow : Window
         return FirmwareType.Uefi;
     }
 
-    private static async Task<string?> MountIsoAsync(string isoPath)
-    {
-        var escaped = isoPath.Replace("'", "''", StringComparison.Ordinal);
-        var psi = new ProcessStartInfo(
-            "powershell.exe",
-            $"-NoProfile -Command \"$img = Mount-DiskImage -ImagePath '{escaped}' -PassThru; ($img | Get-Volume).DriveLetter\"")
-        {
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            CreateNoWindow = true,
-        };
-        using var proc = Process.Start(psi);
-        if (proc is null)
-        {
-            return null;
-        }
-        var output = await proc.StandardOutput.ReadToEndAsync();
-        await proc.WaitForExitAsync();
-        var letter = output.Trim().Split('\n', StringSplitOptions.RemoveEmptyEntries).LastOrDefault()?.Trim();
-        return letter is { Length: 1 } && char.IsLetter(letter[0]) ? letter : null;
-    }
-
-    private static async Task DismountIsoAsync(string isoPath)
-    {
-        var escaped = isoPath.Replace("'", "''", StringComparison.Ordinal);
-        var psi = new ProcessStartInfo("powershell.exe", $"-NoProfile -Command \"Dismount-DiskImage -ImagePath '{escaped}'\"")
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        using var proc = Process.Start(psi);
-        if (proc is not null)
-        {
-            await proc.WaitForExitAsync();
-        }
-    }
-
     private void AppendLog(string text)
     {
         Dispatcher.Invoke(() =>
         {
-            LogBox.AppendText(text + Environment.NewLine);
+            var trimmed = text.Trim();
+            var colorHex = "#E2E8F0";
+
+            if (trimmed.Contains("[LOI]", StringComparison.OrdinalIgnoreCase)
+                || trimmed.Contains("[ERROR]", StringComparison.OrdinalIgnoreCase)
+                || trimmed.Contains("that bai", StringComparison.OrdinalIgnoreCase))
+            {
+                colorHex = "#F87171";
+            }
+            else if (trimmed.Contains("[CANH BAO]", StringComparison.OrdinalIgnoreCase)
+                || trimmed.Contains("[WARN]", StringComparison.OrdinalIgnoreCase))
+            {
+                colorHex = "#FACC15";
+            }
+            else if (trimmed.Contains("[OK]", StringComparison.OrdinalIgnoreCase)
+                || trimmed.Contains("[DONE]", StringComparison.OrdinalIgnoreCase)
+                || trimmed.Contains("[HOAN TAT]", StringComparison.OrdinalIgnoreCase)
+                || trimmed.Contains("thanh cong", StringComparison.OrdinalIgnoreCase))
+            {
+                colorHex = "#4ADE80";
+            }
+            else if (trimmed.StartsWith("->", StringComparison.Ordinal)
+                || trimmed.StartsWith("[", StringComparison.Ordinal))
+            {
+                colorHex = "#38BDF8";
+            }
+
+            if (trimmed.Contains("Tien trinh bung anh:", StringComparison.OrdinalIgnoreCase))
+            {
+                var pctIdx = trimmed.IndexOf('%');
+                var colonIdx = trimmed.LastIndexOf(':');
+                if (pctIdx > colonIdx && colonIdx >= 0 &&
+                    int.TryParse(trimmed[(colonIdx + 1)..pctIdx].Trim(), out var pct))
+                {
+                    DeployProgressBar.Value = Math.Clamp(pct, 0, 100);
+                    DeployProgressPercent.Text = $"{pct}%";
+                    DeployProgressLabel.Text = "Đang bung ảnh Windows...";
+                }
+            }
+            else if (trimmed.StartsWith("[", StringComparison.Ordinal) && trimmed.Contains(']'))
+            {
+                DeployProgressLabel.Text = trimmed;
+            }
+
+            var para = new System.Windows.Documents.Paragraph { Margin = new Thickness(0, 1, 0, 1) };
+            var run = new System.Windows.Documents.Run(text)
+            {
+                Foreground = (SolidColorBrush)new BrushConverter().ConvertFromString(colorHex)!,
+            };
+            para.Inlines.Add(run);
+            LogBox.Document.Blocks.Add(para);
             LogBox.ScrollToEnd();
         });
     }

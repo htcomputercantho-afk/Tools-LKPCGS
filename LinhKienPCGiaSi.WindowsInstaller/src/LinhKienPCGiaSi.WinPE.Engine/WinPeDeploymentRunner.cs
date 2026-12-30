@@ -3,6 +3,7 @@ using LinhKienPCGiaSi.WindowsInstaller.Core.Enums;
 using LinhKienPCGiaSi.WindowsInstaller.Core.Interfaces;
 using LinhKienPCGiaSi.WindowsInstaller.Core.Models;
 using LinhKienPCGiaSi.WindowsInstaller.Core.Services;
+using LinhKienPCGiaSi.WindowsInstaller.Infrastructure.Storage;
 using Microsoft.Win32;
 
 namespace LinhKienPCGiaSi.WinPE.Engine;
@@ -162,8 +163,9 @@ public sealed class WinPeDeploymentRunner(
             }
         }
 
-        Console.WriteLine("[4/6] Tim & bung anh Windows qua DISM...");
-        var wimOrEsd = await ResolveInstallImageAsync(plan.ImageSource.OriginalImagePath, cancellationToken);
+        Console.WriteLine("[4/6] Tim & bung anh Windows (wimlib / DISM)...");
+        var (wimOrEsd, isoSession) = await ResolveInstallImageAsync(plan.ImageSource.OriginalImagePath, cancellationToken);
+        await using var _ = isoSession;
         if (wimOrEsd is null)
         {
             Console.Error.WriteLine("[ERROR] Khong tim thay install.wim / install.esd.");
@@ -173,15 +175,35 @@ public sealed class WinPeDeploymentRunner(
         var targetRoot = $"{DiskPartScriptBuilder.WindowsPartitionLetter}:\\";
         var systemRoot = $"{DiskPartScriptBuilder.SystemPartitionLetter}:\\";
 
-        var applyCode = await RunToolAsync(
-            "dism.exe",
-            [
-                "/Apply-Image",
-                $"/ImageFile:{wimOrEsd}",
-                $"/Index:{plan.ImageSource.EditionIndex}",
-                $"/ApplyDir:{targetRoot}",
-            ],
-            cancellationToken);
+        var applyCode = -1;
+        var wimLibExe = await TryExtractWimLibAsync(cancellationToken);
+        if (wimLibExe is not null)
+        {
+            Console.WriteLine("      -> Dang bung anh toc do cao bang wimlib-imagex...");
+            applyCode = await RunImageApplyWithProgressAsync(
+                wimLibExe,
+                ["apply", wimOrEsd, plan.ImageSource.EditionIndex.ToString(), targetRoot.TrimEnd('\\')],
+                cancellationToken);
+            if (applyCode != 0)
+            {
+                Console.WriteLine($"      [CANH BAO] wimlib tra ve ma {applyCode}, dang chuyen sang DISM chuan...");
+            }
+        }
+
+        if (applyCode != 0)
+        {
+            Console.WriteLine("      -> Dang bung anh bang DISM...");
+            applyCode = await RunImageApplyWithProgressAsync(
+                "dism.exe",
+                [
+                    "/Apply-Image",
+                    $"/ImageFile:{wimOrEsd}",
+                    $"/Index:{plan.ImageSource.EditionIndex}",
+                    $"/ApplyDir:{targetRoot}",
+                ],
+                cancellationToken);
+        }
+
         if (applyCode != 0)
         {
             return 7;
@@ -358,7 +380,7 @@ public sealed class WinPeDeploymentRunner(
                 ? string.Join(", ", wingetIds!.Select(id => $"'{id.Replace("'", "''")}'"))
                 : string.Empty;
             var onlineWaitBlock = (hasApps || hasOffice)
-                ? "for ($i = 0; $i -lt 30; $i++) {\r\n" +
+                ? "for ($i = 0; $i -lt 5; $i++) {\r\n" +
                   "    if (Test-Connection -ComputerName '8.8.8.8' -Count 1 -Quiet -ErrorAction SilentlyContinue) { break }\r\n" +
                   "    Start-Sleep -Seconds 2\r\n" +
                   "}\r\n"
@@ -416,6 +438,42 @@ public sealed class WinPeDeploymentRunner(
                   "}\r\n"
                 : string.Empty;
 
+            var internetGateBlock = (hasApps || hasOffice)
+                ? onlineWaitBlock +
+                  "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12\r\n" +
+                  "function Test-InternetReady {\r\n" +
+                  "    foreach ($ep in @(@('1.1.1.1', 443), @('8.8.8.8', 53))) {\r\n" +
+                  "        try {\r\n" +
+                  "            $tcp = New-Object System.Net.Sockets.TcpClient\r\n" +
+                  "            $iar = $tcp.BeginConnect($ep[0], $ep[1], $null, $null)\r\n" +
+                  "            if ($iar.AsyncWaitHandle.WaitOne(1500, $false) -and $tcp.Connected) {\r\n" +
+                  "                $tcp.Close()\r\n" +
+                  "                return $true\r\n" +
+                  "            }\r\n" +
+                  "            $tcp.Close()\r\n" +
+                  "        } catch {}\r\n" +
+                  "    }\r\n" +
+                  "    try { $r = Invoke-WebRequest -Uri 'http://www.msftconnecttest.com/connecttest.txt' -UseBasicParsing -TimeoutSec 4; return $r.StatusCode -eq 200 } catch { return $false }\r\n" +
+                  "}\r\n" +
+                  "$skipOnlineApps = $false\r\n" +
+                  "if (-not (Test-InternetReady)) {\r\n" +
+                  "    Write-Host ''\r\n" +
+                  "    Write-Host '[CHUA CO MANG INTERNET] Khong the tai app/Office khi chua co mang (WiFi hoac day mang).' -ForegroundColor Yellow\r\n" +
+                  "    Write-Host '-> Hay ket noi WiFi / cai driver WiFi xong roi nhan [Enter] de tiep tuc (hoac go S roi Enter de bo qua cai app).' -ForegroundColor Cyan\r\n" +
+                  "    try { Start-Process 'ms-availablenetworks:' -ErrorAction SilentlyContinue } catch {}\r\n" +
+                  "    while ($true) {\r\n" +
+                  "        $ans = Read-Host 'Nhan Enter de thu lai mang (hoac go S de bo qua)'\r\n" +
+                  "        if ($ans -match '^[sS]$') { $skipOnlineApps = $true; break }\r\n" +
+                  "        ipconfig /flushdns | Out-Null\r\n" +
+                  "        if (Test-InternetReady) { Write-Host '-> Da co ket noi Internet! Dang tiep tuc cai ung dung...' -ForegroundColor Green; break }\r\n" +
+                  "        Write-Host '   Van chua co mang, vui long kiem tra lai WiFi/day mang...' -ForegroundColor DarkYellow\r\n" +
+                  "    }\r\n" +
+                  "}\r\n" +
+                  "if (-not $skipOnlineApps) {\r\n"
+                : string.Empty;
+
+            var internetGateEndBlock = (hasApps || hasOffice) ? "}\r\n" : string.Empty;
+
             var appScriptPath = Path.Combine(scriptsDir, "InstallBasicApps.ps1");
             var appScript =
                 "$ErrorActionPreference = 'Continue'\r\n" +
@@ -423,37 +481,7 @@ public sealed class WinPeDeploymentRunner(
                 "try { Start-Transcript -Path 'C:\\Windows\\Temp\\LKPCGS-PostInstall.log' -Force | Out-Null } catch {}\r\n" +
                 tweaksBlock +
                 debloatBlock +
-                onlineWaitBlock +
-                "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12\r\n" +
-                "function Test-InternetReady {\r\n" +
-                "    foreach ($ep in @(@('1.1.1.1', 443), @('8.8.8.8', 53))) {\r\n" +
-                "        try {\r\n" +
-                "            $tcp = New-Object System.Net.Sockets.TcpClient\r\n" +
-                "            $iar = $tcp.BeginConnect($ep[0], $ep[1], $null, $null)\r\n" +
-                "            if ($iar.AsyncWaitHandle.WaitOne(2000, $false) -and $tcp.Connected) {\r\n" +
-                "                $tcp.Close()\r\n" +
-                "                return $true\r\n" +
-                "            }\r\n" +
-                "            $tcp.Close()\r\n" +
-                "        } catch {}\r\n" +
-                "    }\r\n" +
-                "    try { $r = Invoke-WebRequest -Uri 'http://www.msftconnecttest.com/connecttest.txt' -UseBasicParsing -TimeoutSec 4; return $r.StatusCode -eq 200 } catch { return $false }\r\n" +
-                "}\r\n" +
-                "$skipOnlineApps = $false\r\n" +
-                "if (-not (Test-InternetReady)) {\r\n" +
-                "    Write-Host ''\r\n" +
-                "    Write-Host '[CHUA CO MANG INTERNET] Khong the tai app/Office khi chua co mang (WiFi hoac day mang).' -ForegroundColor Yellow\r\n" +
-                "    Write-Host '-> Hay ket noi WiFi / cai driver WiFi xong roi nhan [Enter] de tiep tuc (hoac go S roi Enter de bo qua cai app).' -ForegroundColor Cyan\r\n" +
-                "    try { Start-Process 'ms-availablenetworks:' -ErrorAction SilentlyContinue } catch {}\r\n" +
-                "    while ($true) {\r\n" +
-                "        $ans = Read-Host 'Nhan Enter de thu lai mang (hoac go S de bo qua)'\r\n" +
-                "        if ($ans -match '^[sS]$') { $skipOnlineApps = $true; break }\r\n" +
-                "        ipconfig /flushdns | Out-Null\r\n" +
-                "        if (Test-InternetReady) { Write-Host '-> Da co ket noi Internet! Dang tiep tuc cai ung dung...' -ForegroundColor Green; break }\r\n" +
-                "        Write-Host '   Van chua co mang, vui long kiem tra lai WiFi/day mang...' -ForegroundColor DarkYellow\r\n" +
-                "    }\r\n" +
-                "}\r\n" +
-                "if (-not $skipOnlineApps) {\r\n" +
+                internetGateBlock +
                 wingetSetupBlock +
                 (hasApps
                     ? $"$apps = @({idsArray})\r\n" +
@@ -550,6 +578,7 @@ public sealed class WinPeDeploymentRunner(
                       "}\r\n"
                     : string.Empty) +
                 officeBlock +
+                internetGateEndBlock +
                 (applyTechnicianTweaks
                     ? "if (Test-Path 'C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\Google Chrome.lnk') {\r\n" +
                       "    Remove-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Taskband' -Name 'Favorites','FavoritesResolve' -Force -ErrorAction SilentlyContinue\r\n" +
@@ -558,7 +587,6 @@ public sealed class WinPeDeploymentRunner(
                       "Write-Host '-> Dang kich hoat .NET Framework 3.5 (chay nen)...' -ForegroundColor Yellow\r\n" +
                       "Start-Process -FilePath 'DISM.exe' -ArgumentList '/Online /Enable-Feature /FeatureName:NetFx3 /All /NoRestart /Quiet /LogPath:C:\\Windows\\Temp\\LKPCGS-NetFx3.log' -WindowStyle Hidden -ErrorAction SilentlyContinue\r\n"
                     : string.Empty) +
-                "}\r\n" +
                 "try { Stop-Transcript | Out-Null } catch {}\r\n" +
                 "Write-Host 'Hoan tat thiet lap Windows!' -ForegroundColor Green\r\n" +
                 "if ($hasPostError) { Read-Host 'Co canh bao/loi khi cai ung dung (xem C:\\Windows\\Temp\\LKPCGS-PostInstall.log). Nhan Enter de dong' }\r\n" +
@@ -572,7 +600,7 @@ public sealed class WinPeDeploymentRunner(
             : $"Get-PSDrive -PSProvider FileSystem | ForEach-Object {{ $p = Join-Path $_.Root '{stagingDirName}'; if (Test-Path $p) {{ Remove-Item $p -Recurse -Force -ErrorAction SilentlyContinue }} }}";
 
         var runOnceLine = needsFirstLogonScript
-            ? "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\" /v \"LKPCGS_InstallBasicApps\" /t REG_SZ /d \"powershell -NoProfile -ExecutionPolicy Bypass -File C:\\Windows\\Setup\\Scripts\\InstallBasicApps.ps1\" /f >nul 2>&1\r\n"
+            ? "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\" /v \"LKPCGS_InstallBasicApps\" /t REG_SZ /d \"cmd.exe /c start \\\"Tools LKPCGS - Setup\\\" powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\Windows\\Setup\\Scripts\\InstallBasicApps.ps1\" /f >nul 2>&1\r\n"
             : string.Empty;
 
         var script =
@@ -688,46 +716,29 @@ public sealed class WinPeDeploymentRunner(
         }
     }
 
-    private static async Task<string?> ResolveInstallImageAsync(string sourcePath, CancellationToken cancellationToken)
+    private static async Task<(string? ImagePath, IsoMountHelper.IsoMountSession? IsoSession)> ResolveInstallImageAsync(
+        string sourcePath,
+        CancellationToken cancellationToken)
     {
         var resolvedPath = ResolveAcrossMountedDrives(sourcePath);
         if (resolvedPath is null)
         {
-            return null;
+            return (null, null);
         }
 
         if (resolvedPath.EndsWith(".wim", StringComparison.OrdinalIgnoreCase)
             || resolvedPath.EndsWith(".esd", StringComparison.OrdinalIgnoreCase))
         {
-            return resolvedPath;
+            return (resolvedPath, null);
         }
 
         if (!resolvedPath.EndsWith(".iso", StringComparison.OrdinalIgnoreCase))
         {
-            return null;
+            return (null, null);
         }
 
-        var beforeDrives = DriveInfo.GetDrives().Select(d => d.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var escaped = resolvedPath.Replace("'", "''");
-        await RunToolAsync(
-            "powershell.exe",
-            ["-NoProfile", "-Command", $"Mount-DiskImage -ImagePath '{escaped}' | Out-Null"],
-            cancellationToken);
-
-        var mounted = DriveInfo.GetDrives().FirstOrDefault(d => !beforeDrives.Contains(d.Name));
-        if (mounted is null)
-        {
-            return null;
-        }
-
-        var wim = Path.Combine(mounted.Name, "sources", "install.wim");
-        if (File.Exists(wim))
-        {
-            return wim;
-        }
-
-        var esd = Path.Combine(mounted.Name, "sources", "install.esd");
-        return File.Exists(esd) ? esd : null;
+        var session = await IsoMountHelper.MountOrExtractInstallImageAsync(resolvedPath, cancellationToken);
+        return (session.InstallImagePath, session);
     }
 
     private static string? ResolveAcrossMountedDrives(string originalPath)
@@ -837,6 +848,136 @@ public sealed class WinPeDeploymentRunner(
         {
             await RunToolAsync("reg.exe", ["unload", mountKey], cancellationToken);
         }
+    }
+
+    private static async Task<string?> TryExtractWimLibAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var asm = typeof(WinPeDeploymentRunner).Assembly;
+            var resNames = asm.GetManifestResourceNames();
+            var exeRes = resNames.FirstOrDefault(n => n.EndsWith("wimlib-imagex.exe", StringComparison.OrdinalIgnoreCase));
+            var dllRes = resNames.FirstOrDefault(n => n.EndsWith("libwim-15.dll", StringComparison.OrdinalIgnoreCase));
+            if (exeRes is null || dllRes is null)
+            {
+                return null;
+            }
+
+            var outDir = Path.Combine(Path.GetTempPath(), "LKPCGS-WimLib");
+            Directory.CreateDirectory(outDir);
+
+            var exePath = Path.Combine(outDir, "wimlib-imagex.exe");
+            var dllPath = Path.Combine(outDir, "libwim-15.dll");
+
+            await ExtractResourceIfNeededAsync(asm, exeRes, exePath, cancellationToken);
+            await ExtractResourceIfNeededAsync(asm, dllRes, dllPath, cancellationToken);
+            return File.Exists(exePath) && File.Exists(dllPath) ? exePath : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static async Task ExtractResourceIfNeededAsync(
+        System.Reflection.Assembly asm,
+        string resourceName,
+        string targetPath,
+        CancellationToken cancellationToken)
+    {
+        await using var stream = asm.GetManifestResourceStream(resourceName);
+        if (stream is null)
+        {
+            return;
+        }
+
+        if (File.Exists(targetPath) && new FileInfo(targetPath).Length == stream.Length)
+        {
+            return;
+        }
+
+        await using var fs = new FileStream(targetPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+        await stream.CopyToAsync(fs, cancellationToken);
+    }
+
+    private static async Task<int> RunImageApplyWithProgressAsync(
+        string fileName,
+        IReadOnlyList<string> args,
+        CancellationToken cancellationToken)
+    {
+        var psi = new ProcessStartInfo
+        {
+            FileName = fileName,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true,
+        };
+        foreach (var arg in args)
+        {
+            psi.ArgumentList.Add(arg);
+        }
+
+        using var proc = Process.Start(psi);
+        if (proc is null)
+        {
+            return -1;
+        }
+
+        var lastReportedBucket = -1;
+        var percentRegex = new System.Text.RegularExpressions.Regex(@"(\d+(?:\.\d+)?)\s*%");
+
+        async Task PumpStreamAsync(StreamReader reader)
+        {
+            var buf = new char[256];
+            var line = new System.Text.StringBuilder();
+            while (true)
+            {
+                var read = await reader.ReadAsync(buf, cancellationToken);
+                if (read <= 0)
+                {
+                    break;
+                }
+
+                for (var i = 0; i < read; i++)
+                {
+                    var ch = buf[i];
+                    if (ch == '\r' || ch == '\n')
+                    {
+                        if (line.Length > 0)
+                        {
+                            var text = line.ToString().Trim();
+                            line.Clear();
+                            var match = percentRegex.Match(text);
+                            if (match.Success && double.TryParse(
+                                    match.Groups[1].Value,
+                                    System.Globalization.NumberStyles.Float,
+                                    System.Globalization.CultureInfo.InvariantCulture,
+                                    out var pct))
+                            {
+                                var bucket = (int)(pct / 5.0) * 5;
+                                if (bucket > lastReportedBucket && bucket <= 100)
+                                {
+                                    lastReportedBucket = bucket;
+                                    Console.WriteLine($"      -> Tien trinh bung anh: {bucket}%");
+                                }
+                            }
+                        }
+                    }
+                    else
+                    {
+                        line.Append(ch);
+                    }
+                }
+            }
+        }
+
+        await Task.WhenAll(
+            PumpStreamAsync(proc.StandardOutput),
+            PumpStreamAsync(proc.StandardError),
+            proc.WaitForExitAsync(cancellationToken));
+
+        return proc.ExitCode;
     }
 
     private static async Task<int> RunToolAsync(string fileName, IReadOnlyList<string> args, CancellationToken cancellationToken)

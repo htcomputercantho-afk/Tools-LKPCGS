@@ -56,6 +56,11 @@ public static class UnattendXmlBuilder
                       <Path>reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent" /v DisableCloudOptimizedContent /t REG_DWORD /d 1 /f</Path>
                       <Description>Block OOBE cloud feature update content</Description>
                     </RunSynchronousCommand>
+                    <RunSynchronousCommand wcm:action="add">
+                      <Order>5</Order>
+                      <Path>reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v EnableFirstLogonAnimation /t REG_DWORD /d 0 /f</Path>
+                      <Description>Skip First Sign-In Animation so Desktop loads immediately</Description>
+                    </RunSynchronousCommand>
                   </RunSynchronous>
                 </component>
               </settings>

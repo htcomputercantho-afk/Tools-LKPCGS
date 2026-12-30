@@ -2,6 +2,14 @@
 
 Tất cả các thay đổi nổi bật của **Tools LKPCGS (Linh Kiện PC Giá Sỉ Windows Installer)** được ghi nhận tại đây.
 
+## [0.1.13] - 2026-12-30
+- Doc va mount file .iso khong can PowerShell (tu dong dung ImDisk trong Anhdv Boot WinPE, fallback sang 7-Zip), ho tro update online bang cmd.exe trong WinPE.
+- Sua loi kiem tra phan cung Windows 11 (TPM 2.0 & Secure Boot) trong WinPE bang tbs.dll + ACPI Registry + bien UEFI (dung chung cho ca app Windows & app WinPE).
+- Khac phuc triet de loi treo man hinh "It's taking a bit longer than expected" khi cai Win 10/11 khong cam mang (tach RunOnce chay nen doc lap & tat FirstLogonAnimation).
+- Nhung wimlib-imagex 1.14.5 (610 KB) tang toc bung anh WIM/ESD ngang WinNTSetup va hien % tien trinh real-time (tu fallback DISM neu can).
+- Nang cap giao dien Tools-LKPCGS-PE.exe: thanh ProgressBar %, nhat ky to mau phan cap (Xanh duong / Xanh la / Vang / Do) va hop thoai thong bao thiet ke rieng thay MessageBox mac dinh.
+- Dong goi bo script 1-click Tools-LKPCGS-Anhdv-Shortcut.zip (tu mo/an phan vung Boot an, chen shortcut Desktop Anhdv Boot & tu update qua GitHub).
+
 ## [0.1.12] - 2026-12-30
 - Gop Buoc 2 & 3 tren trang Cai dat Windows thanh giao dien chia o truc quan kieu MiniTool Partition Wizard (thanh ty le dung luong that, o chon tich Xoa/Giu, chip Do/Xanh la o Tom tat, Expander Office/Unattend tu bung khi tich).
 - Tu dong dat nhan o C: thanh WIN-10 hoac WIN-11 theo phien ban Windows cai dat.
