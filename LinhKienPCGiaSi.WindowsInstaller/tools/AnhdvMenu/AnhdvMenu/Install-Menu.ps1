@@ -36,6 +36,8 @@ if (-not $SkipSelfUpdate) {
 }
 
 $foundAppsDir = $null
+$bootDiskNumber = $null
+$bootDriveLetter = $null
 $tempAssigned = $null
 
 function Find-AppsOnMounted {
@@ -50,6 +52,10 @@ function Find-AppsOnMounted {
 try {
     Write-Host '-> Dang tim phan vung Anhdv Boot (ke ca phan vung dang bi an)...' -ForegroundColor Cyan
     $foundAppsDir = Find-AppsOnMounted
+    if ($foundAppsDir) {
+        $bootDriveLetter = $foundAppsDir[0]
+        $bootDiskNumber = (Get-Partition -DriveLetter $bootDriveLetter -ErrorAction SilentlyContinue).DiskNumber
+    }
 
     if (-not $foundAppsDir) {
         $used = [System.IO.DriveInfo]::GetDrives() | ForEach-Object { $_.Name[0].ToString().ToUpperInvariant() }
@@ -66,6 +72,8 @@ try {
                 Start-Sleep -Milliseconds 400
                 if (Test-Path (Join-Path $ap 'Apps\Windows.xml')) {
                     $foundAppsDir = Join-Path $ap 'Apps'
+                    $bootDiskNumber = $part.DiskNumber
+                    $bootDriveLetter = $free[0]
                     $tempAssigned = @{ DiskNumber = $part.DiskNumber; PartitionNumber = $part.PartitionNumber; AccessPath = $ap }
                     Write-Host "   Da tim thay phan vung Boot an -> tam gan o $free`:" -ForegroundColor Yellow
                     break
@@ -77,6 +85,27 @@ try {
 
     if (-not $foundAppsDir) {
         throw 'Khong tim thay Apps\Windows.xml cua Anhdv Boot tren bat ky o dia nao.'
+    }
+
+    # If run from a PC local drive, automatically copy Tools-LKPCGS-PE.exe (and Tools-LKPCGS.exe if present) to USB DATA\MyTools\
+    if ($null -ne $bootDiskNumber) {
+        $srcDiskNumber = (Get-Partition -DriveLetter $rootToolsDir[0] -ErrorAction SilentlyContinue).DiskNumber
+        if ($null -ne $srcDiskNumber -and $srcDiskNumber -ne $bootDiskNumber) {
+            $usbDataPart = Get-Partition -DiskNumber $bootDiskNumber -ErrorAction SilentlyContinue |
+                Where-Object { $_.DriveLetter -and $_.DriveLetter -ne [char]0 -and $_.DriveLetter -ne $bootDriveLetter } |
+                Select-Object -First 1
+            if ($usbDataPart) {
+                $usbMyTools = "$($usbDataPart.DriveLetter):\MyTools"
+                foreach ($exeName in @('Tools-LKPCGS-PE.exe', 'Tools-LKPCGS.exe')) {
+                    $srcExe = Join-Path $rootToolsDir $exeName
+                    if (Test-Path $srcExe) {
+                        New-Item -ItemType Directory -Path $usbMyTools -Force | Out-Null
+                        Write-Host "-> Dang chep $exeName vao $usbMyTools..." -ForegroundColor Cyan
+                        Copy-Item $srcExe (Join-Path $usbMyTools $exeName) -Force
+                    }
+                }
+            }
+        }
     }
 
     $destDir = Join-Path $foundAppsDir 'LKPCGS'
@@ -103,8 +132,14 @@ for %%d in (C D E F G H I J K L M N O P Q R S T U V W Y Z) do (
         start "" "%%d:\Tools-LKPCGS-PE.exe"
         exit /b 0
     )
+    for /d %%p in ("%%d:\*") do (
+        if exist "%%p\Tools-LKPCGS-PE.exe" (
+            start "" "%%p\Tools-LKPCGS-PE.exe"
+            exit /b 0
+        )
+    )
 )
-echo Khong tim thay $relExePath tren bat ky o dia nao!
+echo Khong tim thay Tools-LKPCGS-PE.exe tren bat ky o dia nao!
 pause
 "@
     [System.IO.File]::WriteAllText((Join-Path $destDir 'Launch-LKPCGS.cmd'), $launcherContent, [System.Text.Encoding]::ASCII)
