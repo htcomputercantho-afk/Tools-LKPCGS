@@ -90,6 +90,11 @@ jobs:
           -o "dist/SingleFile"
           -nologo
 
+      - name: Package Anhdv Boot Menu Kit
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "LinhKienPCGiaSi.WindowsInstaller/tools/AnhdvMenu/*" -DestinationPath "dist/SingleFile/Tools-LKPCGS-Anhdv-Menu.zip" -Force
+
       - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
         with:
@@ -97,6 +102,7 @@ jobs:
           path: |
             dist/SingleFile/Tools-LKPCGS.exe
             dist/SingleFile/Tools-LKPCGS-PE.exe
+            dist/SingleFile/Tools-LKPCGS-Anhdv-Menu.zip
 
       - name: Extract changelog for release
         id: changelog
@@ -138,3 +144,4 @@ jobs:
           files: |
             dist/SingleFile/Tools-LKPCGS.exe
             dist/SingleFile/Tools-LKPCGS-PE.exe
+            dist/SingleFile/Tools-LKPCGS-Anhdv-Menu.zip

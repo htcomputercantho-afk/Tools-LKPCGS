@@ -2,6 +2,9 @@
 
 Tất cả các thay đổi nổi bật của **Tools LKPCGS (Linh Kiện PC Giá Sỉ Windows Installer)** được ghi nhận tại đây.
 
+## [0.1.15] - 2026-12-31
+- Dong goi bo tich hop Menu Apps Anhdv Boot an toan (Tools-LKPCGS-Anhdv-Menu.zip) len GitHub Releases kem tinh nang tu dong cap nhat khi chay Them-Vao-Menu-Anhdv.cmd (khong sua file WIM).
+
 ## [0.1.14] - 2026-12-31
 - Tu dong kiem tra cap nhat ngam khi mo Tools-LKPCGS-PE.exe (im lang neu chua co mang hoac da la ban moi nhat; hien hop thoai kieu moi neu co ban cap nhat).
 - Go bo bo script sua file WIM khoi repo va workflow phat hanh de tranh lam hong kiem tra toan ven cua Anhdv Boot Premium.
