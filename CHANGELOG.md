@@ -2,6 +2,9 @@
 
 Tất cả các thay đổi nổi bật của **Tools LKPCGS (Linh Kiện PC Giá Sỉ Windows Installer)** được ghi nhận tại đây.
 
+## [0.1.16] - 2026-12-31
+- Bo tich hop Menu Anhdv (Them-Vao-Menu-Anhdv.cmd) tu dong nhan dien bat ky ten thu muc nao ban dat Tools-LKPCGS-PE.exe (khong bat buoc ten MyTools\).
+
 ## [0.1.15] - 2026-12-31
 - Dong goi bo tich hop Menu Apps Anhdv Boot an toan (Tools-LKPCGS-Anhdv-Menu.zip) len GitHub Releases kem tinh nang tu dong cap nhat khi chay Them-Vao-Menu-Anhdv.cmd (khong sua file WIM).
 

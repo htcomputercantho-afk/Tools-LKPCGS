@@ -81,7 +81,33 @@ try {
 
     $destDir = Join-Path $foundAppsDir 'LKPCGS'
     New-Item -ItemType Directory -Path $destDir -Force | Out-Null
-    Copy-Item (Join-Path $scriptDir 'Launch-LKPCGS.cmd') $destDir -Force
+
+    $driveRoot = [System.IO.Path]::GetPathRoot($rootToolsDir)
+    $relFolder = $rootToolsDir.Substring($driveRoot.Length).Trim('\')
+    $relExePath = if ([string]::IsNullOrWhiteSpace($relFolder)) { 'Tools-LKPCGS-PE.exe' } else { "$relFolder\Tools-LKPCGS-PE.exe" }
+
+    $launcherContent = @"
+@echo off
+for %%d in (C D E F G H I J K L M N O P Q R S T U V W Y Z) do (
+    if exist "%%d:\$relExePath" (
+        start "" "%%d:\$relExePath"
+        exit /b 0
+    )
+)
+for %%d in (C D E F G H I J K L M N O P Q R S T U V W Y Z) do (
+    if exist "%%d:\MyTools\Tools-LKPCGS-PE.exe" (
+        start "" "%%d:\MyTools\Tools-LKPCGS-PE.exe"
+        exit /b 0
+    )
+    if exist "%%d:\Tools-LKPCGS-PE.exe" (
+        start "" "%%d:\Tools-LKPCGS-PE.exe"
+        exit /b 0
+    )
+)
+echo Khong tim thay $relExePath tren bat ky o dia nao!
+pause
+"@
+    [System.IO.File]::WriteAllText((Join-Path $destDir 'Launch-LKPCGS.cmd'), $launcherContent, [System.Text.Encoding]::ASCII)
     Copy-Item (Join-Path $scriptDir 'LKPCGS.ico') $destDir -Force
 
     $xmlPath = Join-Path $foundAppsDir 'Windows.xml'
