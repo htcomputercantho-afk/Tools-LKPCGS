@@ -241,6 +241,7 @@ public partial class MainWindow : Window
         ContentRendered += (_, _) =>
         {
             _ = InitializeAsync();
+        _ = AutoCheckUpdateOnStartupAsync();
         };
     }
 
@@ -641,6 +642,23 @@ public partial class MainWindow : Window
 
     private async void OnCheckUpdateClick(object sender, RoutedEventArgs e)
     {
+        await RunUpdateFlowAsync(silent: false);
+    }
+
+    private async Task AutoCheckUpdateOnStartupAsync()
+    {
+        // Let the UI finish loading first; stay completely silent if offline / no update.
+        await Task.Delay(2500);
+        await RunUpdateFlowAsync(silent: true);
+    }
+
+    private async Task RunUpdateFlowAsync(bool silent)
+    {
+        if (!UpdateBtn.IsEnabled)
+        {
+            return;
+        }
+
         UpdateBtn.IsEnabled = false;
         UpdateBtn.Content = "Đang kiểm tra...";
         try
@@ -648,7 +666,10 @@ public partial class MainWindow : Window
             var info = await _updateService.CheckForUpdateAsync();
             if (!info.IsUpdateAvailable)
             {
-                PeDialog.Info(this, "Cập nhật Tools-LKPCGS-PE", $"Bạn đang dùng phiên bản mới nhất (v{info.CurrentVersion}).");
+                if (!silent)
+                {
+                    PeDialog.Info(this, "Cập nhật Tools-LKPCGS-PE", $"Bạn đang dùng phiên bản mới nhất (v{info.CurrentVersion}).");
+                }
                 return;
             }
 
@@ -677,7 +698,10 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            PeDialog.Warning(this, "Lỗi cập nhật", $"Không kiểm tra/cập nhật được (kiểm tra kết nối mạng): {ex.Message}");
+            if (!silent)
+            {
+                PeDialog.Warning(this, "Lỗi cập nhật", $"Không kiểm tra/cập nhật được (kiểm tra kết nối mạng): {ex.Message}");
+            }
         }
         finally
         {

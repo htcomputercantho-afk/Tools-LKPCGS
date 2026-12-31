@@ -2,6 +2,10 @@
 
 Tất cả các thay đổi nổi bật của **Tools LKPCGS (Linh Kiện PC Giá Sỉ Windows Installer)** được ghi nhận tại đây.
 
+## [0.1.14] - 2026-12-31
+- Tu dong kiem tra cap nhat ngam khi mo Tools-LKPCGS-PE.exe (im lang neu chua co mang hoac da la ban moi nhat; hien hop thoai kieu moi neu co ban cap nhat).
+- Go bo bo script sua file WIM khoi repo va workflow phat hanh de tranh lam hong kiem tra toan ven cua Anhdv Boot Premium.
+
 ## [0.1.13] - 2026-12-30
 - Doc va mount file .iso khong can PowerShell (tu dong dung ImDisk trong Anhdv Boot WinPE, fallback sang 7-Zip), ho tro update online bang cmd.exe trong WinPE.
 - Sua loi kiem tra phan cung Windows 11 (TPM 2.0 & Secure Boot) trong WinPE bang tbs.dll + ACPI Registry + bien UEFI (dung chung cho ca app Windows & app WinPE).
